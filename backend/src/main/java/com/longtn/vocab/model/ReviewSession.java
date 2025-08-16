@@ -8,43 +8,44 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-
 @Data
 @Entity
-@Table(name = "review_sessions")
+@Table(name = "review_sessions",
+        indexes = {
+                @Index(name = "idx_review_sessions_user_date", columnList = "user_id, started_at"),
+                @Index(name = "idx_review_sessions_type", columnList = "session_type")
+        }
+)
 public class ReviewSession {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "user_id", nullable = false)
-    private Long userId;
-
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", referencedColumnName = "id", insertable = false, updatable = false)
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "session_type", columnDefinition = "enum('quick_review','spaced_repetition','quiz','random_test')")
+    @Column(name = "session_type")
     private SessionType sessionType;
 
     @Column(name = "total_words", nullable = false)
     private Integer totalWords;
 
-    @Column(name = "completed_words", columnDefinition = "int default 0")
+    @Column(name = "completed_words")
     private Integer completedWords = 0;
 
-    @Column(name = "correct_count", columnDefinition = "int default 0")
+    @Column(name = "correct_count")
     private Integer correctCount = 0;
 
-    @Column(name = "incorrect_count", columnDefinition = "int default 0")
+    @Column(name = "incorrect_count")
     private Integer incorrectCount = 0;
 
     @Column(name = "accuracy_percentage", precision = 5, scale = 2)
     private BigDecimal accuracyPercentage;
 
     @CreationTimestamp
-    @Column(name = "started_at", columnDefinition = "timestamp default CURRENT_TIMESTAMP")
+    @Column(name = "started_at", updatable = false)
     private LocalDateTime startedAt;
 
     @Column(name = "completed_at")
@@ -54,13 +55,13 @@ public class ReviewSession {
     private Integer totalDurationSeconds;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status", columnDefinition = "enum('in_progress','completed','abandoned') default 'in_progress'")
+    @Column(name = "status")
     private SessionStatus status = SessionStatus.IN_PROGRESS;
 
-    @Column(name = "notes", columnDefinition = "text")
+    @Column(name = "notes")
     private String notes;
 
-    @OneToMany(mappedBy = "reviewSession", fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "reviewSession", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<ReviewItem> reviewItems = new ArrayList<>();
 
     public enum SessionType {
@@ -75,6 +76,4 @@ public class ReviewSession {
         COMPLETED,
         ABANDONED
     }
-
-    // Có thể thêm quan hệ nếu cần
 }

@@ -12,7 +12,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.reactive.function.client.WebClient;
 
+
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -27,6 +30,9 @@ public class DictionaryService {
     private final VocabularyRepository vocabRepo;
     private final WordDefinitionRepository defRepo;
     private final ExternalDictionaryClient externalClient;
+
+    private final StorageService storageService;
+    private final WebClient webClient;
 
     public DictionaryResponse lookup(String rawWord) {
         String keyword = rawWord.toLowerCase();
@@ -50,7 +56,8 @@ public class DictionaryService {
             return v;
         });
         vocab.setPronunciationIpa(dto.getIpa());
-        vocab.setAudioUrl(dto.getAudioUrl());
+        String cachedAudioUrl = cacheAudioFile(keyword, dto.getAudioUrl());
+        vocab.setAudioUrl(cachedAudioUrl);
         vocab.setLastSeenDate(LocalDate.now());
         vocab.setUpdatedAt(LocalDateTime.now());
         vocab = vocabRepo.save(vocab);
@@ -58,7 +65,7 @@ public class DictionaryService {
         // ✅ Fix: Xử lý definitions với Vietnamese fallback
         for (ExternalDefinition extDef : dto.getDefinitions()) {
             WordDefinition def = new WordDefinition();
-            def.setVocabularyId(vocab.getId());
+            def.setVocabulary(vocab);
 
             // ✅ Nếu không có tiếng Việt, dùng tiếng Anh làm fallback
             String vietnameseDef = extDef.getMeaningVi();
@@ -102,6 +109,39 @@ public class DictionaryService {
                 .audioUrl(vocab.getAudioUrl())
                 .definitions(list)
                 .build();
+    }
+
+    private String cacheAudioFile(String word, String externalAudioUrl) {
+        if (externalAudioUrl == null || externalAudioUrl.isEmpty()) {
+            return null;
+        }
+
+        try {
+            String fileName = word.toLowerCase() + ".mp3";
+
+            // Kiểm tra đã cache chưa
+            if (storageService.exists(fileName)) {
+                log.debug("Audio file already cached: {}", fileName);
+                return storageService.getPublicUrl(fileName);
+            }
+
+            // Download audio từ external URL
+            log.info("Downloading audio from: {}", externalAudioUrl);
+            byte[] audioData = webClient.get()
+                    .uri(externalAudioUrl)
+                    .retrieve()
+                    .bodyToMono(byte[].class)
+                    .block(Duration.ofSeconds(10));
+
+            // Lưu vào storage
+            storageService.upload(fileName, audioData);
+
+            return storageService.getPublicUrl(fileName);
+
+        } catch (Exception e) {
+            log.error("Failed to cache audio for word: {}", word, e);
+            return externalAudioUrl; // Fallback to external URL
+        }
     }
 }
 

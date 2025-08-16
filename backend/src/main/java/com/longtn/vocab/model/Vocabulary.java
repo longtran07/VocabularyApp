@@ -1,7 +1,8 @@
 package com.longtn.vocab.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -10,11 +11,22 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-@Data
+@Getter
+@Setter
 @Entity
-@Table(name = "vocabulary", uniqueConstraints = {
-        @UniqueConstraint(columnNames = "word_lowercase", name = "unique_word_lowercase")
-})
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(name = "vocabulary",
+        uniqueConstraints = {
+                @UniqueConstraint(columnNames = "word_lowercase", name = "unique_word_lowercase")
+        },
+        indexes = {
+                @Index(name = "idx_vocabulary_word_lower", columnList = "word_lowercase"),
+                @Index(name = "idx_vocabulary_cefr", columnList = "cefr_level"),
+                @Index(name = "idx_vocabulary_difficulty", columnList = "difficulty_level"),
+                @Index(name = "idx_vocabulary_frequency", columnList = "frequency_rank")
+        }
+)
 public class Vocabulary {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -41,7 +53,7 @@ public class Vocabulary {
     @Column(name = "audio_url", length = 500)
     private String audioUrl;
 
-    @Column(name = "difficulty_level", columnDefinition = "int default 1")
+    @Column(name = "difficulty_level")
     private Integer difficultyLevel = 1;
 
     @Column(name = "frequency_rank")
@@ -50,7 +62,7 @@ public class Vocabulary {
     @Column(name = "cefr_level", length = 5)
     private String cefrLevel;
 
-    @Column(name = "total_occurrences", columnDefinition = "int default 0")
+    @Column(name = "total_occurrences")
     private Integer totalOccurrences = 0;
 
     @Column(name = "first_encountered_date")
@@ -60,23 +72,29 @@ public class Vocabulary {
     private LocalDate lastSeenDate;
 
     @CreationTimestamp
-    @Column(name = "created_at", updatable = false, columnDefinition = "timestamp default CURRENT_TIMESTAMP")
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
-    @Column(name = "updated_at", columnDefinition = "timestamp default CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP")
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    // Có thể thêm quan hệ với các bảng khác nếu cần
+    // Relationships
     @OneToMany(mappedBy = "vocabulary", fetch = FetchType.LAZY)
+    @JsonIgnore
     private List<WordDefinition> definitions = new ArrayList<>();
 
     @OneToMany(mappedBy = "vocabulary", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<TextAnnotation> textAnnotations = new ArrayList<>();
+
+    // Chỉ giữ nếu có entity tương ứng:
+    @OneToMany(mappedBy = "vocabulary", fetch = FetchType.LAZY)
+    @JsonIgnore
     private List<LearningProgress> learningProgresses = new ArrayList<>();
 
     @OneToMany(mappedBy = "vocabulary", fetch = FetchType.LAZY)
-    private List<TextAnnotation> textAnnotations = new ArrayList<>();
-
-    @OneToMany(mappedBy = "vocabulary", fetch = FetchType.LAZY)
+    @JsonIgnore
     private List<ReviewItem> reviewItems = new ArrayList<>();
 }
+

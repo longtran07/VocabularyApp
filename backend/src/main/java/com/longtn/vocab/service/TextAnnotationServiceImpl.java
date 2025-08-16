@@ -83,7 +83,7 @@ public class TextAnnotationServiceImpl implements  TextAnnotationService {
             vocabulary = vocabularyRepository.save(vocabulary);
 
             WordDefinition definition = new WordDefinition();
-            definition.setVocabularyId(vocabulary.getId());
+            definition.setVocabulary(vocabulary);
             definition.setDefinitionVietnamese(request.getVietnameseMeaning());
             definition.setIsPrimary(true);
             wordDefinitionRepository.save(definition);
@@ -102,9 +102,7 @@ public class TextAnnotationServiceImpl implements  TextAnnotationService {
 
         TextAnnotation annotation = new TextAnnotation();
         annotation.setReadingSession(session);
-        annotation.setReadingSessionId(request.getSessionId());
         annotation.setVocabulary(vocabulary);
-        annotation.setVocabularyId(vocabulary.getId());
         annotation.setStartPosition(request.getStartPosition());
         annotation.setEndPosition(request.getEndPosition());
         annotation.setSelectedText(request.getSelectedText());
@@ -122,7 +120,7 @@ public class TextAnnotationServiceImpl implements  TextAnnotationService {
         vocabularyInfo.setWord(vocabulary.getWord());
         vocabularyInfo.setPronunciationIPA(vocabulary.getPronunciationIpa());
         WordDefinition primaryDef = wordDefinitionRepository
-                .findByVocabularyIdAndIsPrimary(vocabulary.getId(), true)
+                .findByVocabularyAndIsPrimary(vocabulary,true)
                 .orElse(null);
 
         if (primaryDef != null) {
@@ -151,9 +149,7 @@ public class TextAnnotationServiceImpl implements  TextAnnotationService {
                     .orElseThrow(() -> new AnnotationNotFoundException("Annotation not found: " + annotationId));
 
             // 2. Get session info trước khi delete
-            Long sessionId = annotation.getReadingSessionId();
-            ReadingSession session = sessionRepository.findById(sessionId)
-                    .orElseThrow(() -> new SessionNotFoundException("Session not found"));
+            ReadingSession session = annotation.getReadingSession();
 
             annotationRepository.delete(annotation);
 
@@ -210,7 +206,7 @@ public class TextAnnotationServiceImpl implements  TextAnnotationService {
         info.setWordType(vocabulary.getWordType());
         info.setDifficultyLevel(vocabulary.getDifficultyLevel());
         WordDefinition primaryDef = wordDefinitionRepository
-                .findByVocabularyIdAndIsPrimary(vocabulary.getId(), true)
+                .findByVocabularyAndIsPrimary(vocabulary, true)
                 .orElse(null);
 
         if (primaryDef != null) {

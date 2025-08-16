@@ -1,0 +1,189 @@
+<main class="container mx-auto px-4 flex h-screen split-layout">
+  <!-- Left content: text editor and toolbar -->
+  <div [class.main-expanded]="sidebarCollapsed" class="flex-1 flex flex-col bg-white border-r border-gray-200">
+    <!-- Top Toolbar -->
+    <div class="border-b border-gray-200 p-4 bg-white">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <button (click)="onImport()" class="floating-btn bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            <span>Import File</span>
+          </button>
+          <button (click)="onClear()" class="floating-btn bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            <span>Clear Text</span>
+          </button>
+          <button (click)="onSaveSession()" class="floating-btn bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+            <span>Save Session</span>
+          </button>
+        </div>
+        <button (click)="toggleSidebar()" class="md:hidden floating-btn bg-gray-100 hover:bg-gray-200 text-gray-700 p-2 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Text Editor Area -->
+    <div class="flex-1 p-6 overflow-auto" (mouseup)="onTextSelect($event)">
+      <div id="textEditor" class="text-area min-h-full p-6 border-2 border-dashed border-gray-300 rounded-lg focus-within:border-blue-400 focus-within:bg-blue-50/30 transition-all duration-200"
+        contenteditable="true" [innerHTML]="renderedText">
+        <p *ngIf="!renderedText" class="text-gray-500 italic">
+          Paste your reading material here or click 'Import File' to upload...
+        </p>
+      </div>
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <div class="border-t border-gray-200 px-6 py-3 bg-gray-50 flex items-center justify-between text-sm text-gray-600">
+      <div class="flex items-center space-x-4">
+        <span>Words: <span class="font-medium">{{ wordCount }}</span></span>
+        <span>Reading time: <span class="font-medium">{{ readingTime }} min</span></span>
+      </div>
+      <div class="flex items-center space-x-2">
+        <div class="w-2 h-2 bg-green-400 rounded-full"></div>
+        <span>Ready</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Sidebar: Word List -->
+  <div id="sidebar" [class.sidebar-collapsed]="sidebarCollapsed" class="bg-white border-l border-gray-200 flex flex-col transition-all duration-300" style="width: 30%;">
+    <!-- Sidebar Header -->
+    <div class="p-4 border-b border-gray-200 flex items-center justify-between">
+      <h3 class="text-lg font-semibold text-gray-900">New Words ({{ newWords.length }})</h3>
+      <button (click)="toggleSidebar()" class="p-1 rounded hover:bg-gray-100 transition-colors">
+        <svg *ngIf="!sidebarCollapsed" class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg>
+        <svg *ngIf="sidebarCollapsed" class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+    <!-- Word List -->
+    <div class="flex-1 overflow-auto p-4">
+      <div id="wordList" class="space-y-3">
+        <div *ngFor="let word of newWords; let i = index" class="word-item p-3 border border-gray-200 rounded-lg cursor-pointer"
+          (click)="onSelectWord(word, i)">
+          <div class="flex items-start justify-between">
+            <div class="flex-1">
+              <div class="font-semibold text-gray-900">{{ word.word }}</div>
+              <div class="text-sm text-gray-600 mt-1">{{ word.meaningVietnamese }}</div>
+              <div class="text-xs text-gray-400 mt-0.5">{{ word.pronunciationIpa }}</div>
+            </div>
+            <div class="flex items-center space-x-2 ml-3">
+              <button (click)="playAudio(word, $event)" class="p-1 text-gray-400 hover:text-blue-500 transition-colors" title="Play Audio">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd"
+                    d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM15.657 6.343a1 1 0 011.414 0A9.972 9.972 0 0119 12a9.972 9.972 0 01-1.929 5.657 1 1 0 11-1.414-1.414A7.971 7.971 0 0017 12c0-1.594-.471-3.078-1.343-4.343a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 12a5.983 5.983 0 01-.757 2.829 1 1 0 11-1.415-1.414A3.987 3.987 0 0013 12a3.987 3.987 0 00-.172-1.415 1 1 0 010-1.414z"
+                    clip-rule="evenodd" />
+                </svg>
+              </button>
+              <button (click)="deleteWord(word, $event)" class="p-1 text-gray-400 hover:text-red-500 transition-colors" title="Delete Word">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Save All Button -->
+    <div class="p-4 border-t border-gray-200">
+      <button (click)="onSaveAll()" class="w-full bg-green-500 hover:bg-green-600 text-white font-medium py-3 px-4 rounded-lg transition-colors duration-200">
+        Save All &amp; Continue
+      </button>
+    </div>
+  </div>
+
+<!-- Annotation Modal -->
+<!-- Annotation Modal (với nút X và scroll) -->
+<div *ngIf="showAnnotationPopup" class="fixed inset-0 z-50">
+  <div class="modal-backdrop absolute inset-0" (click)="closeAnnotationPopup()"></div>
+  <div class="relative flex items-center justify-center min-h-screen p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 transform transition-all">
+      
+      <!-- Header với nút X -->
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-2xl font-bold text-gray-900">{{ selectedText }}</h3>
+        <button (click)="closeAnnotationPopup()" class="text-gray-400 hover:text-gray-600 transition-colors p-1">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Play Audio Button -->
+      <div class="text-center mb-6">
+        <button (click)="playSelectedAudio()" class="inline-flex items-center space-x-2 text-blue-600 hover:text-blue-700 transition-colors">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM15.657 6.343a1 1 0 011.414 0A9.972 9.972 0 0119 12a9.972 9.972 0 01-1.929 5.657 1 1 0 11-1.414-1.414A7.971 7.971 0 0017 12c0-1.594-.471-3.078-1.343-4.343a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 12a5.983 5.983 0 01-.757 2.829 1 1 0 11-1.415-1.414A3.987 3.987 0 0013 12a3.987 3.987 0 00-.172-1.415 1 1 0 010-1.414z" clip-rule="evenodd"/>
+          </svg>
+          <span>Play Audio</span>
+        </button>
+      </div>
+
+      <!-- Form Fields -->
+      <div class="space-y-4">
+        <!-- Vietnamese Meaning -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Vietnamese Meaning *</label>
+          <input type="text" [(ngModel)]="formData.vietnameseMeaning" 
+                 class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors" 
+                 placeholder="Enter Vietnamese meaning">
+        </div>
+
+        <!-- English Definition -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">English Definition</label>
+          <textarea [(ngModel)]="formData.englishDefinition" rows="2" 
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors resize-none" 
+                    placeholder="Optional English definition"></textarea>
+        </div>
+
+        <!-- Pronunciation -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Pronunciation (IPA)</label>
+          <input type="text" [(ngModel)]="formData.pronunciation" 
+                 class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors" 
+                 placeholder="e.g., /səˈfɪstɪkeɪtɪd/">
+        </div>
+
+        <!-- Personal Note -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Personal Note</label>
+          <textarea [(ngModel)]="formData.personalNote" rows="3" 
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors resize-none" 
+                    placeholder="Add your personal note or context"></textarea>
+        </div>
+      </div>
+
+      <!-- Modal Buttons - Sticky Bottom -->
+      <div class="flex space-x-3 mt-6 pt-4 border-t bg-white sticky bottom-0">
+        <button (click)="saveAnnotation()" class="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200">
+          Add Word
+        </button>
+        <button (click)="closeAnnotationPopup()" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200">
+          Skip
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+</main>

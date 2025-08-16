@@ -1,5 +1,6 @@
 package com.longtn.vocab.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
@@ -8,34 +9,36 @@ import java.time.LocalDateTime;
 
 @Data
 @Entity
-@Table(name = "text_annotations", uniqueConstraints = {
-        @UniqueConstraint(columnNames = {"reading_session_id", "vocabulary_id", "start_position"},
-                name = "unique_session_word_position")
-})
+@Table(name = "text_annotations",
+        uniqueConstraints = {
+                @UniqueConstraint(columnNames = {"reading_session_id", "start_position", "end_position"},
+                        name = "unique_session_position")
+        },
+        indexes = {
+                @Index(name = "idx_annotations_session", columnList = "reading_session_id"),
+                @Index(name = "idx_annotations_vocabulary", columnList = "vocabulary_id"),
+                @Index(name = "idx_annotations_position", columnList = "start_position, end_position"),
+                @Index(name = "idx_annotations_color", columnList = "highlight_color")
+        }
+)
 public class TextAnnotation {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "reading_session_id", nullable = false)
-    private Long readingSessionId;
-
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "reading_session_id", referencedColumnName = "id", insertable = false, updatable = false)
+    @JoinColumn(name = "reading_session_id", nullable = false)
+    @JsonIgnore
     private ReadingSession readingSession;
 
-    @Column(name = "vocabulary_id", nullable = false)
-    private Long vocabularyId;
-
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "vocabulary_id", referencedColumnName = "id", insertable = false, updatable = false)
+    @JoinColumn(name = "vocabulary_id", nullable = false)
+    @JsonIgnore
     private Vocabulary vocabulary;
 
-    @Column(name = "word_definition_id")
-    private Long wordDefinitionId;
-
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "word_definition_id", referencedColumnName = "id", insertable = false, updatable = false)
+    @JoinColumn(name = "word_definition_id")
+    @JsonIgnore
     private WordDefinition wordDefinition;
 
     @Column(name = "start_position", nullable = false)
@@ -65,18 +68,17 @@ public class TextAnnotation {
     @Column(name = "personal_difficulty")
     private Integer personalDifficulty;
 
-    @Column(name = "highlight_color", length = 20, columnDefinition = "varchar(20) default 'yellow'")
+    @Column(name = "highlight_color", length = 20)
     private String highlightColor = "yellow";
 
-    @Column(name = "first_encounter", columnDefinition = "tinyint(1) default 1")
+    @Column(name = "first_encounter")
     private Boolean firstEncounter = true;
 
     @Column(name = "confidence_level")
     private Integer confidenceLevel;
 
     @CreationTimestamp
-    @Column(name = "annotation_timestamp", columnDefinition = "timestamp default CURRENT_TIMESTAMP")
+    @Column(name = "annotation_timestamp", updatable = false)
     private LocalDateTime annotationTimestamp;
 
-    // Quan hệ với các bảng khác
 }

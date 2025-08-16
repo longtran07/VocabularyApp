@@ -1,0 +1,11 @@
+// Custom styles cho main layout nếu cần
+.main-content {
+  min-height: calc(100vh - 4rem); // 100vh - header height
+}
+
+// Responsive adjustments
+@media (max-width: 768px) {
+  main {
+    @apply pt-14; // Header nhỏ hơn trên mobile
+  }
+}

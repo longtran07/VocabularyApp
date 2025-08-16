@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VocabLearner - Quiz Mode</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .quiz-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 50;
+        }
+        
+        .progress-bar {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #34d399);
+            border-radius: 2px;
+            transition: width 0.5s ease;
+        }
+        
+        .question-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+            animation: slideInUp 0.5s ease;
+        }
+        
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .answer-option {
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .answer-option:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            border-color: #3b82f6;
+        }
+        
+        .answer-option.selected {
+            border-color: #3b82f6;
+            background: #eff6ff;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.2);
+        }
+        
+        .answer-option.correct {
+            border-color: #10b981;
+            background: #ecfdf5;
+            animation: correctPulse 0.6s ease;
+        }
+        
+        .answer-option.incorrect {
+            border-color: #ef4444;
+            background: #fef2f2;
+            animation: incorrectShake 0.6s ease;
+        }
+        
+        @keyframes correctPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes incorrectShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
+        .audio-button {
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .audio-button:hover {
+            transform: scale(1.05);
+        }
+        
+        .audio-button.playing {
+            animation: audioPlaying 1s infinite;
+        }
+        
+        @keyframes audioPlaying {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .waveform {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            height: 20px;
+        }
+        
+        .waveform-bar {
+            width: 3px;
+            background: #3b82f6;
+            border-radius: 2px;
+            animation: waveform 1.5s infinite ease-in-out;
+        }
+        
+        .waveform-bar:nth-child(1) { animation-delay: 0s; }
+        .waveform-bar:nth-child(2) { animation-delay: 0.1s; }
+        .waveform-bar:nth-child(3) { animation-delay: 0.2s; }
+        .waveform-bar:nth-child(4) { animation-delay: 0.3s; }
+        .waveform-bar:nth-child(5) { animation-delay: 0.4s; }
+        
+        @keyframes waveform {
+            0%, 100% { height: 4px; }
+            50% { height: 16px; }
+        }
+        
+        .feedback-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .feedback-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .feedback-card {
+            background: white;
+            border-radius: 20px;
+            padding: 32px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        
+        .feedback-overlay.show .feedback-card {
+            transform: scale(1);
+        }
+        
+        .input-field {
+            font-size: 18px;
+            padding: 16px 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .suggestion-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 10;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.2s ease;
+        }
+        
+        .suggestion-dropdown.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        
+        .suggestion-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+        
+        .suggestion-item:hover {
+            background: #f3f4f6;
+        }
+        
+        .keyboard-hint {
+            position: absolute;
+            top: 8px;
+            right: 12px;
+            background: rgba(0, 0, 0, 0.1);
+            color: #6b7280;
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+        
+        .exit-confirmation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 60;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .exit-confirmation.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .character-counter {
+            position: absolute;
+            bottom: -24px;
+            right: 0;
+            font-size: 12px;
+            color: #6b7280;
+        }
+        
+        @media (max-width: 768px) {
+            .question-card {
+                margin: 16px;
+                border-radius: 16px;
+            }
+            
+            .answer-option {
+                padding: 16px !important;
+            }
+            
+            .feedback-card {
+                padding: 24px;
+                margin: 16px;
+            }
+        }
+        
+        .success-icon {
+            animation: successBounce 0.6s ease;
+        }
+        
+        @keyframes successBounce {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        
+        .error-icon {
+            animation: errorShake 0.6s ease;
+        }
+        
+        @keyframes errorShake {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-10deg); }
+            75% { transform: rotate(10deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 overflow-hidden">
+    <!-- Quiz Container -->
+    <div class="quiz-container">
+        <!-- Top Progress Bar -->
+        <div class="bg-white/10 backdrop-blur-sm p-4">
+            <div class="max-w-4xl mx-auto">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="text-white">
+                        <span class="text-lg font-semibold">Question <span id="currentQuestion">3</span> of <span id="totalQuestions">15</span></span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="text-white/80 text-sm">
+                            <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span id="elapsedTime">2:45</span> elapsed
+                        </div>
+                        <button id="exitButton" class="text-white/80 hover:text-white transition-colors p-2 hover:bg-white/10 rounded-lg">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill" style="width: 20%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Quiz Content -->
+        <div class="flex-1 flex items-center justify-center p-4">
+            <div class="question-card w-full max-w-4xl p-8">
+                <!-- Question Area -->
+                <div class="text-center mb-8">
+                    <div class="inline-block bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium mb-4">
+                        <span id="questionType">Choose the correct meaning</span>
+                    </div>
+                    <h2 id="questionText" class="text-2xl md:text-3xl font-bold text-gray-900 mb-4">
+                        What does "phenomenon" mean?
+                    </h2>
+                    <p id="contextSentence" class="text-lg text-gray-600 italic">
+                        Scientists have been studying this <span class="font-semibold text-blue-600 bg-blue-50 px-2 py-1 rounded">phenomenon</span> for decades.
+                    </p>
+                </div>
+
+                <!-- Audio Section (when applicable) -->
+                <div id="audioSection" class="flex items-center justify-center mb-8">
+                    <button id="audioButton" class="audio-button bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-full flex items-center gap-3 font-medium">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 14.142M9 9a3 3 0 000 6v-6z"/>
+                        </svg>
+                        Listen to pronunciation
+                    </button>
+                    <div id="waveform" class="waveform ml-4 hidden">
+                        <div class="waveform-bar"></div>
+                        <div class="waveform-bar"></div>
+                        <div class="waveform-bar"></div>
+                        <div class="waveform-bar"></div>
+                        <div class="waveform-bar"></div>
+                    </div>
+                </div>
+
+                <!-- Answer Section - Multiple Choice -->
+                <div id="multipleChoiceSection" class="space-y-4 mb-8">
+                    <div class="answer-option bg-white border-2 border-gray-200 rounded-xl p-6 relative" data-option="A" onclick="selectAnswer('A')">
+                        <div class="keyboard-hint">1</div>
+                        <div class="flex items-center">
+                            <div class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center font-semibold text-gray-700 mr-4">A</div>
+                            <span class="text-lg">A natural occurrence or event</span>
+                        </div>
+                    </div>
+                    <div class="answer-option bg-white border-2 border-gray-200 rounded-xl p-6 relative" data-option="B" onclick="selectAnswer('B')">
+                        <div class="keyboard-hint">2</div>
+                        <div class="flex items-center">
+                            <div class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center font-semibold text-gray-700 mr-4">B</div>
+                            <span class="text-lg">A scientific theory</span>
+                        </div>
+                    </div>
+                    <div class="answer-option bg-white border-2 border-gray-200 rounded-xl p-6 relative" data-option="C" onclick="selectAnswer('C')">
+                        <div class="keyboard-hint">3</div>
+                        <div class="flex items-center">
+                            <div class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center font-semibold text-gray-700 mr-4">C</div>
+                            <span class="text-lg">A type of experiment</span>
+                        </div>
+                    </div>
+                    <div class="answer-option bg-white border-2 border-gray-200 rounded-xl p-6 relative" data-option="D" onclick="selectAnswer('D')">
+                        <div class="keyboard-hint">4</div>
+                        <div class="flex items-center">
+                            <div class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center font-semibold text-gray-700 mr-4">D</div>
+                            <span class="text-lg">A research method</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Answer Section - Fill in the Blank -->
+                <div id="fillBlankSection" class="mb-8 hidden">
+                    <div class="relative max-w-md mx-auto">
+                        <input type="text" id="fillBlankInput" class="input-field" placeholder="Type your answer here..." autocomplete="off">
+                        <div class="character-counter">
+                            <span id="charCount">0</span>/50
+                        </div>
+                        <div id="suggestionDropdown" class="suggestion-dropdown">
+                            <div class="suggestion-item">phenomenon</div>
+                            <div class="suggestion-item">phenomenal</div>
+                            <div class="suggestion-item">philosophy</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Controls -->
+                <div class="flex items-center justify-between">
+                    <button id="skipButton" class="px-6 py-3 text-gray-600 hover:text-gray-800 font-medium transition-colors">
+                        Skip Question
+                    </button>
+                    <div class="text-center">
+                        <div class="text-sm text-gray-500 mb-2">Press Enter to submit</div>
+                    </div>
+                    <button id="submitButton" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl font-semibold transition-all duration-200 hover:transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        Submit Answer
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback Overlay -->
+        <div id="feedbackOverlay" class="feedback-overlay">
+            <div class="feedback-card">
+                <div id="feedbackIcon" class="w-16 h-16 mx-auto mb-4">
+                    <!-- Success or Error icon will be inserted here -->
+                </div>
+                <h3 id="feedbackTitle" class="text-2xl font-bold mb-2"></h3>
+                <p id="feedbackMessage" class="text-gray-600 mb-4"></p>
+                <div id="correctAnswerSection" class="bg-green-50 border border-green-200 rounded-lg p-4 mb-6 hidden">
+                    <div class="text-sm text-green-800 font-medium mb-1">Correct Answer:</div>
+                    <div id="correctAnswer" class="text-green-900 font-semibold"></div>
+                </div>
+                <div id="explanationSection" class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                    <div class="text-sm text-blue-800 font-medium mb-1">Explanation:</div>
+                    <div id="explanation" class="text-blue-900">A phenomenon is an observable event or occurrence, especially one that is remarkable or unusual.</div>
+                </div>
+                <div class="flex gap-3 justify-center">
+                    <button id="addToReviewButton" class="px-4 py-2 text-orange-600 border border-orange-300 rounded-lg hover:bg-orange-50 transition-colors hidden">
+                        Add to Review List
+                    </button>
+                    <button id="continueButton" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl font-semibold transition-all duration-200">
+                        Continue
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exit Confirmation Dialog -->
+    <div id="exitConfirmation" class="exit-confirmation">
+        <div class="bg-white rounded-2xl p-8 max-w-md w-90 mx-4 text-center">
+            <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"/>
+                </svg>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900 mb-2">Exit Quiz?</h3>
+            <p class="text-gray-600 mb-6">Your progress will be saved, but you'll need to restart this question.</p>
+            <div class="flex gap-3">
+                <button id="cancelExit" class="flex-1 px-4 py-3 text-gray-600 border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors">
+                    Cancel
+                </button>
+                <button id="confirmExit" class="flex-1 px-4 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl transition-colors">
+                    Exit Quiz
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Quiz state
+        let currentQuestionIndex = 2; // 0-based (showing question 3)
+        let totalQuestions = 15;
+        let selectedAnswer = null;
+        let startTime = Date.now() - (2 * 60 + 45) * 1000; // 2:45 elapsed
+        let timerInterval;
+        let isAnswered = false;
+
+        // Initialize quiz
+        document.addEventListener('DOMContentLoaded', function() {
+            setupEventListeners();
+            startTimer();
+            updateProgress();
+        });
+
+        function setupEventListeners() {
+            // Exit button
+            document.getElementById('exitButton').addEventListener('click', showExitConfirmation);
+            document.getElementById('cancelExit').addEventListener('click', hideExitConfirmation);
+            document.getElementById('confirmExit').addEventListener('click', exitQuiz);
+
+            // Audio button
+            document.getElementById('audioButton').addEventListener('click', playAudio);
+
+            // Submit and skip buttons
+            document.getElementById('submitButton').addEventListener('click', submitAnswer);
+            document.getElementById('skipButton').addEventListener('click', skipQuestion);
+            document.getElementById('continueButton').addEventListener('click', nextQuestion);
+            document.getElementById('addToReviewButton').addEventListener('click', addToReviewList);
+
+            // Fill in the blank input
+            const fillBlankInput = document.getElementById('fillBlankInput');
+            fillBlankInput.addEventListener('input', handleFillBlankInput);
+            fillBlankInput.addEventListener('focus', showSuggestions);
+            fillBlankInput.addEventListener('blur', hideSuggestions);
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', handleKeyboardShortcuts);
+
+            // Suggestion dropdown
+            document.querySelectorAll('.suggestion-item').forEach(item => {
+                item.addEventListener('mousedown', function(e) {
+                    e.preventDefault(); // Prevent blur event
+                    fillBlankInput.value = this.textContent;
+                    hideSuggestions();
+                    enableSubmitButton();
+                });
+            });
+        }
+
+        function selectAnswer(option) {
+            if (isAnswered) return;
+
+            // Remove previous selection
+            document.querySelectorAll('.answer-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+
+            // Select new option
+            const selectedOption = document.querySelector(`[data-option="${option}"]`);
+            selectedOption.classList.add('selected');
+            selectedAnswer = option;
+            enableSubmitButton();
+        }
+
+        function enableSubmitButton() {
+            const submitButton = document.getElementById('submitButton');
+            submitButton.disabled = false;
+            submitButton.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+
+        function disableSubmitButton() {
+            const submitButton = document.getElementById('submitButton');
+            submitButton.disabled = true;
+            submitButton.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+
+        function submitAnswer() {
+            if (isAnswered || !selectedAnswer) return;
+
+            isAnswered = true;
+            disableSubmitButton();
+
+            // Simulate answer checking (A is correct for this example)
+            const isCorrect = selectedAnswer === 'A';
+            
+            // Show visual feedback on options
+            document.querySelectorAll('.answer-option').forEach(option => {
+                const optionLetter = option.dataset.option;
+                if (optionLetter === 'A') {
+                    option.classList.add('correct');
+                } else if (optionLetter === selectedAnswer && !isCorrect) {
+                    option.classList.add('incorrect');
+                }
+            });
+
+            // Show feedback after animation
+            setTimeout(() => {
+                showFeedback(isCorrect);
+            }, 800);
+        }
+
+        function showFeedback(isCorrect) {
+            const overlay = document.getElementById('feedbackOverlay');
+            const icon = document.getElementById('feedbackIcon');
+            const title = document.getElementById('feedbackTitle');
+            const message = document.getElementById('feedbackMessage');
+            const correctAnswerSection = document.getElementById('correctAnswerSection');
+            const addToReviewButton = document.getElementById('addToReviewButton');
+
+            if (isCorrect) {
+                icon.innerHTML = `
+                    <div class="success-icon w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
+                        <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                        </svg>
+                    </div>
+                `;
+                title.textContent = 'Excellent!';
+                message.textContent = 'You got it right! Great job understanding the meaning.';
+                correctAnswerSection.classList.add('hidden');
+                addToReviewButton.classList.add('hidden');
+            } else {
+                icon.innerHTML = `
+                    <div class="error-icon w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
+                        <svg class="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </div>
+                `;
+                title.textContent = 'Not quite right';
+                message.textContent = 'Don\'t worry! Learning from mistakes helps you remember better.';
+                document.getElementById('correctAnswer').textContent = 'A. A natural occurrence or event';
+                correctAnswerSection.classList.remove('hidden');
+                addToReviewButton.classList.remove('hidden');
+            }
+
+            overlay.classList.add('show');
+        }
+
+        function nextQuestion() {
+            // Hide feedback
+            document.getElementById('feedbackOverlay').classList.remove('show');
+            
+            // Reset for next question
+            currentQuestionIndex++;
+            isAnswered = false;
+            selectedAnswer = null;
+            
+            // Reset UI
+            document.querySelectorAll('.answer-option').forEach(option => {
+                option.classList.remove('selected', 'correct', 'incorrect');
+            });
+            
+            disableSubmitButton();
+            updateProgress();
+            
+            // Simulate loading next question
+            setTimeout(() => {
+                loadNextQuestion();
+            }, 300);
+        }
+
+        function loadNextQuestion() {
+            // This would normally load from a question bank
+            // For demo, we'll just update the question number
+            document.getElementById('currentQuestion').textContent = currentQuestionIndex + 1;
+            
+            // Example of switching to fill-in-the-blank question
+            if (currentQuestionIndex === 3) {
+                switchToFillBlank();
+            }
+        }
+
+        function switchToFillBlank() {
+            document.getElementById('questionType').textContent = 'Fill in the blank';
+            document.getElementById('questionText').textContent = 'Complete the sentence:';
+            document.getElementById('contextSentence').innerHTML = 'The _______ of climate change are becoming increasingly visible.';
+            
+            // Hide multiple choice, show fill blank
+            document.getElementById('multipleChoiceSection').classList.add('hidden');
+            document.getElementById('fillBlankSection').classList.remove('hidden');
+            document.getElementById('audioSection').classList.add('hidden');
+        }
+
+        function skipQuestion() {
+            if (isAnswered) return;
+            
+            // Show skip confirmation or just proceed
+            nextQuestion();
+        }
+
+        function playAudio() {
+            const button = document.getElementById('audioButton');
+            const waveform = document.getElementById('waveform');
+            
+            button.classList.add('playing');
+            waveform.classList.remove('hidden');
+            
+            // Simulate audio playback
+            setTimeout(() => {
+                button.classList.remove('playing');
+                waveform.classList.add('hidden');
+            }, 2000);
+        }
+
+        function handleFillBlankInput(e) {
+            const input = e.target;
+            const charCount = document.getElementById('charCount');
+            
+            charCount.textContent = input.value.length;
+            
+            if (input.value.trim().length > 0) {
+                enableSubmitButton();
+            } else {
+                disableSubmitButton();
+            }
+        }
+
+        function showSuggestions() {
+            const dropdown = document.getElementById('suggestionDropdown');
+            dropdown.classList.add('show');
+        }
+
+        function hideSuggestions() {
+            setTimeout(() => {
+                const dropdown = document.getElementById('suggestionDropdown');
+                dropdown.classList.remove('show');
+            }, 200);
+        }
+
+        function handleKeyboardShortcuts(e) {
+            if (document.getElementById('feedbackOverlay').classList.contains('show')) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    nextQuestion();
+                }
+                return;
+            }
+
+            if (document.getElementById('exitConfirmation').classList.contains('show')) {
+                if (e.key === 'Escape') {
+                    hideExitConfirmation();
+                }
+                return;
+            }
+
+            // Multiple choice shortcuts
+            if (!document.getElementById('multipleChoiceSection').classList.contains('hidden')) {
+                if (['1', '2', '3', '4'].includes(e.key)) {
+                    const options = ['A', 'B', 'C', 'D'];
+                    selectAnswer(options[parseInt(e.key) - 1]);
+                }
+            }
+
+            // Submit answer
+            if (e.key === 'Enter' && !document.getElementById('submitButton').disabled) {
+                e.preventDefault();
+                submitAnswer();
+            }
+
+            // Skip question
+            if (e.key === 's' && e.ctrlKey) {
+                e.preventDefault();
+                skipQuestion();
+            }
+
+            // Exit quiz
+            if (e.key === 'Escape') {
+                showExitConfirmation();
+            }
+        }
+
+        function showExitConfirmation() {
+            document.getElementById('exitConfirmation').classList.add('show');
+        }
+
+        function hideExitConfirmation() {
+            document.getElementById('exitConfirmation').classList.remove('show');
+        }
+
+        function exitQuiz() {
+            alert('Exiting quiz... Progress saved!');
+            // In a real app, this would navigate back or close the quiz
+        }
+
+        function addToReviewList() {
+            const button = document.getElementById('addToReviewButton');
+            button.textContent = 'Added to Review!';
+            button.classList.add('bg-orange-100', 'text-orange-800');
+            setTimeout(() => {
+                button.textContent = 'Add to Review List';
+                button.classList.remove('bg-orange-100', 'text-orange-800');
+            }, 2000);
+        }
+
+        function updateProgress() {
+            const progress = ((currentQuestionIndex + 1) / totalQuestions) * 100;
+            document.getElementById('progressFill').style.width = `${progress}%`;
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                const elapsed = Date.now() - startTime;
+                const minutes = Math.floor(elapsed / 60000);
+                const seconds = Math.floor((elapsed % 60000) / 1000);
+                document.getElementById('elapsedTime').textContent = 
+                    `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+        });
+
+        // Prevent accidental page refresh
+        window.addEventListener('beforeunload', (e) => {
+            e.preventDefault();
+            e.returnValue = '';
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96b39698a767ddc8',t:'MTc1NDUzNjMwMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

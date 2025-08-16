@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VocabLearner - Review Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .gradient-blue {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .gradient-orange {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .gradient-green {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .gradient-purple {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+        }
+        
+        .gradient-pink {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+        }
+        
+        .gradient-teal {
+            background: linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%);
+        }
+        
+        .review-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .review-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        .review-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.1);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .review-card:hover::before {
+            opacity: 1;
+        }
+        
+        .secondary-card {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .secondary-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-ring-circle {
+            transition: stroke-dasharray 0.5s ease;
+        }
+        
+        .streak-flame {
+            animation: flicker 2s infinite alternate;
+        }
+        
+        @keyframes flicker {
+            0% { transform: scale(1) rotate(-2deg); }
+            100% { transform: scale(1.1) rotate(2deg); }
+        }
+        
+        .achievement-badge {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .heat-map-cell {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+            transition: all 0.2s ease;
+        }
+        
+        .heat-map-cell:hover {
+            transform: scale(1.2);
+        }
+        
+        .heat-map-0 { background-color: #ebedf0; }
+        .heat-map-1 { background-color: #c6e48b; }
+        .heat-map-2 { background-color: #7bc96f; }
+        .heat-map-3 { background-color: #239a3b; }
+        .heat-map-4 { background-color: #196127; }
+        
+        .stats-chart {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border-radius: 12px;
+            padding: 20px;
+            color: white;
+        }
+        
+        .floating-motivation {
+            position: fixed;
+            top: 50%;
+            right: -300px;
+            transform: translateY(-50%);
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: right 0.5s ease;
+            z-index: 50;
+        }
+        
+        .floating-motivation.show {
+            right: 20px;
+        }
+        
+        .icon-bounce {
+            animation: bounce 2s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+        
+        .card-shine {
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s ease;
+        }
+        
+        .review-card:hover .card-shine {
+            left: 100%;
+        }
+        
+        @media (max-width: 768px) {
+            .main-cards {
+                grid-template-columns: 1fr;
+            }
+            
+            .secondary-cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 640px) {
+            .secondary-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-white to-purple-50 min-h-screen">
+    <!-- Header Motivation Section -->
+    <div class="bg-white/80 backdrop-blur-sm border-b border-gray-200/50 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-6 py-6">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                <!-- Greeting -->
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900 mb-2">
+                        Good morning, Alex! 🌟
+                    </h1>
+                    <p class="text-lg text-gray-600">Ready to boost your vocabulary today?</p>
+                </div>
+                
+                <!-- Progress Indicators -->
+                <div class="flex items-center gap-8">
+                    <!-- Streak Counter -->
+                    <div class="flex items-center gap-3">
+                        <div class="relative">
+                            <div class="streak-flame text-3xl">🔥</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-orange-600">5</div>
+                            <div class="text-sm text-gray-600">day streak</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Daily Goal Progress -->
+                    <div class="flex items-center gap-3">
+                        <div class="relative w-16 h-16">
+                            <svg class="progress-ring w-16 h-16" viewBox="0 0 60 60">
+                                <circle cx="30" cy="30" r="25" stroke="#e5e7eb" stroke-width="4" fill="none"/>
+                                <circle cx="30" cy="30" r="25" stroke="#3b82f6" stroke-width="4" fill="none" 
+                                        class="progress-ring-circle" stroke-dasharray="47 157" stroke-linecap="round"/>
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <span class="text-sm font-bold text-blue-600">3/10</span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-sm font-medium text-gray-900">Daily Goal</div>
+                            <div class="text-xs text-gray-600">words reviewed</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Level Progress -->
+                    <div class="hidden md:block">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="text-sm font-medium text-gray-700">Level 12</span>
+                            <div class="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
+                                <div class="w-3/4 h-full bg-gradient-to-r from-purple-500 to-pink-500 rounded-full"></div>
+                            </div>
+                        </div>
+                        <div class="text-xs text-gray-600">750 / 1000 XP</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-6 py-8">
+        <!-- Main Review Modes -->
+        <div class="mb-12">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">Choose Your Review Mode</h2>
+            <div class="main-cards grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Spaced Repetition Card -->
+                <div class="review-card gradient-blue rounded-2xl p-8 text-white relative overflow-hidden" onclick="startSpacedReview()">
+                    <div class="card-shine"></div>
+                    <div class="relative z-10">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold">Spaced Review</h3>
+                                <p class="text-blue-100">Smart learning algorithm</p>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <div class="text-3xl font-bold mb-2">8 words</div>
+                            <div class="text-blue-100">due today</div>
+                        </div>
+                        
+                        <p class="text-sm text-blue-100 mb-6">Review words at optimal intervals for long-term retention</p>
+                        
+                        <button class="w-full bg-white/20 hover:bg-white/30 backdrop-blur-sm border border-white/30 rounded-xl py-3 px-6 font-semibold transition-all duration-200 hover:transform hover:scale-105">
+                            Start Smart Review
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Review Card -->
+                <div class="review-card gradient-orange rounded-2xl p-8 text-white relative overflow-hidden" onclick="startQuickReview()">
+                    <div class="card-shine"></div>
+                    <div class="relative z-10">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6 icon-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold">Quick Review</h3>
+                                <p class="text-pink-100">Fast vocabulary drill</p>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <div class="text-3xl font-bold mb-2">24 words</div>
+                            <div class="text-pink-100">available</div>
+                        </div>
+                        
+                        <p class="text-sm text-pink-100 mb-6">Rapid-fire review of recently learned words</p>
+                        
+                        <button class="w-full bg-white/20 hover:bg-white/30 backdrop-blur-sm border border-white/30 rounded-xl py-3 px-6 font-semibold transition-all duration-200 hover:transform hover:scale-105">
+                            Quick Practice
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quiz Mode Card -->
+                <div class="review-card gradient-green rounded-2xl p-8 text-white relative overflow-hidden" onclick="startQuizMode()">
+                    <div class="card-shine"></div>
+                    <div class="relative z-10">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold">Vocabulary Quiz</h3>
+                                <p class="text-blue-100">Test your knowledge</p>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <div class="text-3xl font-bold mb-2">Mixed</div>
+                            <div class="text-blue-100">difficulty levels</div>
+                        </div>
+                        
+                        <p class="text-sm text-blue-100 mb-6">Comprehensive test with multiple choice questions</p>
+                        
+                        <button class="w-full bg-white/20 hover:bg-white/30 backdrop-blur-sm border border-white/30 rounded-xl py-3 px-6 font-semibold transition-all duration-200 hover:transform hover:scale-105">
+                            Take Quiz
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Secondary Options -->
+        <div class="mb-12">
+            <h2 class="text-xl font-semibold text-gray-900 mb-6">More Practice Options</h2>
+            <div class="secondary-cards grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Pronunciation Practice -->
+                <div class="secondary-card bg-white rounded-xl p-6 border border-gray-200 hover:border-purple-300" onclick="startPronunciationPractice()">
+                    <div class="w-10 h-10 gradient-purple rounded-lg flex items-center justify-center mb-4">
+                        <svg class="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 14.142M9 9a3 3 0 000 6v-6z"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">Pronunciation Practice</h3>
+                    <p class="text-sm text-gray-600 mb-3">Perfect your pronunciation with audio exercises</p>
+                    <div class="text-xs text-purple-600 font-medium">12 words available</div>
+                </div>
+
+                <!-- Difficult Words -->
+                <div class="secondary-card bg-white rounded-xl p-6 border border-gray-200 hover:border-red-300" onclick="reviewDifficultWords()">
+                    <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center mb-4">
+                        <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">Difficult Words Only</h3>
+                    <p class="text-sm text-gray-600 mb-3">Focus on your most challenging vocabulary</p>
+                    <div class="text-xs text-red-600 font-medium">6 words need attention</div>
+                </div>
+
+                <!-- Recent Sessions -->
+                <div class="secondary-card bg-white rounded-xl p-6 border border-gray-200 hover:border-blue-300" onclick="reviewRecentSessions()">
+                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
+                        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">Recent Sessions</h3>
+                    <p class="text-sm text-gray-600 mb-3">Review words from your latest reading sessions</p>
+                    <div class="text-xs text-blue-600 font-medium">3 sessions available</div>
+                </div>
+
+                <!-- Random Challenge -->
+                <div class="secondary-card bg-white rounded-xl p-6 border border-gray-200 hover:border-green-300" onclick="startRandomChallenge()">
+                    <div class="w-10 h-10 gradient-teal rounded-lg flex items-center justify-center mb-4">
+                        <svg class="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">Random Challenge</h3>
+                    <p class="text-sm text-gray-600 mb-3">Surprise yourself with mixed vocabulary practice</p>
+                    <div class="text-xs text-green-600 font-medium">Feeling lucky?</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Weekly Heat Map -->
+            <div class="bg-white rounded-2xl p-6 border border-gray-200">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900">Weekly Review Activity</h3>
+                    <div class="text-sm text-gray-600">Last 7 days</div>
+                </div>
+                
+                <div class="space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-gray-500 w-8">Mon</span>
+                        <div class="flex gap-1">
+                            <div class="heat-map-cell heat-map-3" title="15 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-2" title="8 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-4" title="22 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-1" title="3 words reviewed"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-gray-500 w-8">Tue</span>
+                        <div class="flex gap-1">
+                            <div class="heat-map-cell heat-map-2" title="12 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-3" title="18 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-2" title="9 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-1" title="5 words reviewed"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-gray-500 w-8">Wed</span>
+                        <div class="flex gap-1">
+                            <div class="heat-map-cell heat-map-4" title="25 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-3" title="16 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-2" title="11 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-3" title="14 words reviewed"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-gray-500 w-8">Thu</span>
+                        <div class="flex gap-1">
+                            <div class="heat-map-cell heat-map-1" title="4 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-2" title="7 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-3" title="19 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-2" title="10 words reviewed"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-gray-500 w-8">Fri</span>
+                        <div class="flex gap-1">
+                            <div class="heat-map-cell heat-map-3" title="17 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-4" title="23 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-2" title="13 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-1" title="6 words reviewed"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-gray-500 w-8">Sat</span>
+                        <div class="flex gap-1">
+                            <div class="heat-map-cell heat-map-2" title="8 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-1" title="2 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-3" title="20 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-4" title="24 words reviewed"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-gray-500 w-8">Sun</span>
+                        <div class="flex gap-1">
+                            <div class="heat-map-cell heat-map-0" title="0 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-1" title="1 word reviewed"></div>
+                            <div class="heat-map-cell heat-map-2" title="12 words reviewed"></div>
+                            <div class="heat-map-cell heat-map-3" title="15 words reviewed"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-gray-500">Less</span>
+                        <div class="flex gap-1">
+                            <div class="heat-map-cell heat-map-0"></div>
+                            <div class="heat-map-cell heat-map-1"></div>
+                            <div class="heat-map-cell heat-map-2"></div>
+                            <div class="heat-map-cell heat-map-3"></div>
+                            <div class="heat-map-cell heat-map-4"></div>
+                        </div>
+                        <span class="text-xs text-gray-500">More</span>
+                    </div>
+                    <div class="text-sm font-medium text-gray-900">Total: 287 words</div>
+                </div>
+            </div>
+
+            <!-- Achievements & Stats -->
+            <div class="space-y-6">
+                <!-- Recent Achievements -->
+                <div class="bg-white rounded-2xl p-6 border border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Recent Achievements</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-center gap-3">
+                            <div class="achievement-badge w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center">
+                                🏆
+                            </div>
+                            <div>
+                                <div class="font-medium text-gray-900">Quiz Master</div>
+                                <div class="text-sm text-gray-600">Scored 100% on vocabulary quiz</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                                🔥
+                            </div>
+                            <div>
+                                <div class="font-medium text-gray-900">Streak Keeper</div>
+                                <div class="text-sm text-gray-600">5 days of consistent practice</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                                📚
+                            </div>
+                            <div>
+                                <div class="font-medium text-gray-900">Word Collector</div>
+                                <div class="text-sm text-gray-600">Added 50 new words this week</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Learning Statistics -->
+                <div class="stats-chart">
+                    <h3 class="text-lg font-semibold mb-4">This Week's Progress</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <div class="text-2xl font-bold">287</div>
+                            <div class="text-sm opacity-90">Words Reviewed</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold">94%</div>
+                            <div class="text-sm opacity-90">Accuracy Rate</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold">18</div>
+                            <div class="text-sm opacity-90">Words Mastered</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold">12m</div>
+                            <div class="text-sm opacity-90">Avg. Session</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Motivation Message -->
+    <div id="motivationMessage" class="floating-motivation">
+        <div class="flex items-center gap-3">
+            <div class="text-2xl">💪</div>
+            <div>
+                <div class="font-semibold text-gray-900">Keep it up!</div>
+                <div class="text-sm text-gray-600">You're on fire today!</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            showMotivationMessage();
+            updateProgressRing();
+        });
+
+        function showMotivationMessage() {
+            setTimeout(() => {
+                document.getElementById('motivationMessage').classList.add('show');
+                setTimeout(() => {
+                    document.getElementById('motivationMessage').classList.remove('show');
+                }, 3000);
+            }, 2000);
+        }
+
+        function updateProgressRing() {
+            const progress = 3; // 3 out of 10 words
+            const total = 10;
+            const percentage = (progress / total) * 100;
+            const circumference = 2 * Math.PI * 25; // radius = 25
+            const strokeDasharray = (percentage / 100) * circumference;
+            
+            document.querySelector('.progress-ring-circle').style.strokeDasharray = `${strokeDasharray} ${circumference}`;
+        }
+
+        function startSpacedReview() {
+            showStartMessage("Starting Spaced Review", "Using smart algorithms to optimize your learning!");
+        }
+
+        function startQuickReview() {
+            showStartMessage("Quick Review Mode", "Let's do some rapid-fire vocabulary practice!");
+        }
+
+        function startQuizMode() {
+            showStartMessage("Quiz Mode Activated", "Time to test your vocabulary knowledge!");
+        }
+
+        function startPronunciationPractice() {
+            showStartMessage("Pronunciation Practice", "Perfect your pronunciation with audio exercises!");
+        }
+
+        function reviewDifficultWords() {
+            showStartMessage("Difficult Words Focus", "Tackling your most challenging vocabulary!");
+        }
+
+        function reviewRecentSessions() {
+            showStartMessage("Recent Sessions Review", "Reviewing words from your latest reading sessions!");
+        }
+
+        function startRandomChallenge() {
+            showStartMessage("Random Challenge", "Surprise! Mixed vocabulary practice coming up!");
+        }
+
+        function showStartMessage(title, description) {
+            // Create a temporary notification
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-4 right-4 bg-white rounded-lg shadow-lg border border-gray-200 p-4 z-50 transform translate-x-full transition-transform duration-300';
+            notification.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="font-semibold text-gray-900">${title}</div>
+                        <div class="text-sm text-gray-600">${description}</div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Animate in
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full');
+            }, 100);
+            
+            // Animate out and remove
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        // Add click effects to heat map cells
+        document.querySelectorAll('.heat-map-cell').forEach(cell => {
+            cell.addEventListener('click', function() {
+                const title = this.getAttribute('title');
+                if (title) {
+                    showStartMessage("Daily Stats", title);
+                }
+            });
+        });
+
+        // Add hover effects to achievement badges
+        document.querySelectorAll('.achievement-badge').forEach(badge => {
+            badge.addEventListener('mouseenter', function() {
+                this.style.transform = 'scale(1.1)';
+            });
+            
+            badge.addEventListener('mouseleave', function() {
+                this.style.transform = 'scale(1)';
+            });
+        });
+
+        // Simulate progress updates
+        setInterval(() => {
+            const streakElement = document.querySelector('.streak-flame').parentElement.nextElementSibling.querySelector('.text-2xl');
+            const currentStreak = parseInt(streakElement.textContent);
+            
+            // Randomly update some stats (for demo purposes)
+            if (Math.random() < 0.1) { // 10% chance every interval
+                const motivationMessages = [
+                    { title: "Great job!", desc: "You're making excellent progress!" },
+                    { title: "Keep going!", desc: "Your vocabulary is expanding rapidly!" },
+                    { title: "Awesome work!", desc: "You're building a strong foundation!" }
+                ];
+                
+                const randomMessage = motivationMessages[Math.floor(Math.random() * motivationMessages.length)];
+                showStartMessage(randomMessage.title, randomMessage.desc);
+            }
+        }, 10000); // Check every 10 seconds
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96b38f69a111ddc8',t:'MTc1NDUzNjAwOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

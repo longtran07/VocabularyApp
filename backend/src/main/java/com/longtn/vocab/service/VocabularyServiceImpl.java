@@ -73,7 +73,7 @@ public class VocabularyServiceImpl implements VocabularyService{
 
     private VocabularySearchItem mapToSearchItem(Vocabulary vocabulary) {
         // Get primary definition
-        List<WordDefinition> definitions = wordDefinitionRepository.findByVocabularyIdAndIsPrimaryTrue(vocabulary.getId());
+        List<WordDefinition> definitions = wordDefinitionRepository.findByVocabularyAndIsPrimaryTrue(vocabulary);
         WordDefinition primaryDefinition = definitions.isEmpty() ? null : definitions.get(0);
 
         // Get all meanings for this word

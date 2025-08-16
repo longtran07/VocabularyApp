@@ -11,42 +11,41 @@ import java.util.List;
 
 @Data
 @Entity
-@Table(name = "reading_sessions")
+@Table(name = "reading_sessions",
+        indexes = {
+                @Index(name = "idx_reading_sessions_title", columnList = "title"),
+                @Index(name = "idx_reading_sessions_user_date", columnList = "user_id, session_date")
+        }
+)
 public class ReadingSession {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "user_id", nullable = false)
-    private Long userId;
-
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", referencedColumnName = "id", insertable = false, updatable = false)
+    @JoinColumn(name = "user_id", nullable = false)  // ← FIX chính ở đây
     private User user;
-
-    @OneToMany(mappedBy = "readingSession", fetch = FetchType.LAZY)
-    private List<TextAnnotation> annotations;
 
     @Column(name = "title", nullable = false, length = 200)
     private String title;
 
     @Lob
-    @Column(name = "original_text", nullable = false, columnDefinition = "LONGTEXT")
+    @Column(name = "original_text", nullable = false)
     private String originalText;
 
     @Column(name = "text_source", length = 100)
     private String textSource;
 
-    @Column(name = "text_language", length = 10, columnDefinition = "varchar(10) default 'en'")
+    @Column(name = "text_language", length = 10)
     private String textLanguage = "en";
 
-    @Column(name = "total_word_count", columnDefinition = "int default 0")
+    @Column(name = "total_word_count")
     private Integer totalWordCount = 0;
 
-    @Column(name = "new_words_count", columnDefinition = "int default 0")
+    @Column(name = "new_words_count")
     private Integer newWordsCount = 0;
 
-    @Column(name = "estimated_difficulty", columnDefinition = "int default 1")
+    @Column(name = "estimated_difficulty")
     private Integer estimatedDifficulty = 1;
 
     @Column(name = "reading_duration_minutes")
@@ -56,18 +55,19 @@ public class ReadingSession {
     private LocalDate sessionDate;
 
     @CreationTimestamp
-    @Column(name = "created_at", updatable = false, columnDefinition = "timestamp default CURRENT_TIMESTAMP")
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
-    @Column(name = "updated_at", columnDefinition = "timestamp default CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP")
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    @Column(name = "notes", columnDefinition = "text")
+    @Column(name = "notes")
     private String notes;
 
     @Column(name = "tags", length = 500)
     private String tags;
 
-    // Nếu có quan hệ với bảng users, có thể thêm reference
+    @OneToMany(mappedBy = "readingSession", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    private List<TextAnnotation> annotations;
 }

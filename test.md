@@ -1,293 +1,50 @@
-package com.longtn.vocab.service;
+"public class CreateSessionRequest {
+@Schema(description = "Text content to read", example = "Climate change is becoming...")
+@NotBlank(message = "Original text cannot be empty")
+@Size(min = 10, message = "Text must be at least 10 characters")
+private String originalText;
+@Schema(description = "Session title", example = "Climate Change Article")
+@Size(max = 200, message = "Title cannot exceed 200 characters")
+private String title;  // Optional
+@Schema(description = "Source of text", example = "manual", allowableValues = {"manual", "pdf", "web", "book"})
+private String textSource = "manual";  // Optional
+@Schema(description = "Personal notes about this session", example = "IELTS practice material")
+private String notes;  // Optional
+}" "@Data
+@Schema(description = "Request to create new Annotation in a reading session")
+public class CreateAnnotationRequest {
 
-import com.longtn.vocab.dtos.request.CreateAnnotationRequest;
-import com.longtn.vocab.dtos.response.AnnotationBySessionIdResponse;
-import com.longtn.vocab.dtos.response.AnnotationInfo;
-import com.longtn.vocab.dtos.response.CreateAnnotationResponse;
-import com.longtn.vocab.dtos.response.VocabularyInfo;
-import com.longtn.vocab.exception.AnnotationNotFoundException;
-import com.longtn.vocab.exception.SessionNotFoundException;
-import com.longtn.vocab.exception.ValidationException;
-import com.longtn.vocab.model.ReadingSession;
-import com.longtn.vocab.model.TextAnnotation;
-import com.longtn.vocab.model.Vocabulary;
-import com.longtn.vocab.model.WordDefinition;
-import com.longtn.vocab.repository.ReadingSessionRepository;
-import com.longtn.vocab.repository.TextAnnotationRepository;
-import com.longtn.vocab.repository.VocabularyRepository;
-import com.longtn.vocab.repository.WordDefinitionRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+    @Schema(description = "Session ID (must exist in reading_sessions table)", example = "123")
+    @NotNull(message = "Session ID cannot be null")
+    private Long sessionId;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
+    @Schema(description = "Selected text (1-100 chars, only letters and spaces)", example = "environment protection")
+    @NotBlank(message = "Selected text is required")
+    @Size(min = 1, max = 100, message = "Selected text must be between 1 and 100 characters")
+    @Pattern(regexp = "^[A-Za-z ]+$", message = "Selected text can only contain letters and spaces")
+    private String selectedText;
 
-@Service
-@RequiredArgsConstructor
-public class TextAnnotationServiceImpl implements  TextAnnotationService {
-ReadingSessionRepository sessionRepository;
-VocabularyRepository vocabularyRepository;
-TextAnnotationRepository annotationRepository;
-WordDefinitionRepository wordDefinitionRepository;
-@Override
-@Transactional
-public CreateAnnotationResponse createAnnotation(CreateAnnotationRequest request){
+    @Schema(description = "Start position (>= 0, < fullText.length())", example = "15")
+    @NotNull(message = "Start position is required")
+    @Min(value = 0, message = "Start position must be >= 0")
+    private Integer startPosition;
 
-        ReadingSession session = sessionRepository.findById(request.getSessionId())
-                .orElseThrow(() -> new SessionNotFoundException("Session not found: " + request.getSessionId()));
+    @Schema(description = "End position (> startPosition, <= fullText.length())", example = "35")
+    @NotNull(message = "End position is required")
+    @Min(value = 1, message = "End position must be > start position")
+    private Integer endPosition;
 
-        // Thêm validation cho position
-        if (request.getStartPosition() < 0 ||
-                request.getEndPosition() > request.getFullText().length() ||
-                request.getStartPosition() >= request.getEndPosition()) {
-            throw new ValidationException("Invalid text position");
-        }
+    @Schema(description = "Full text of the reading session, used to extract context", example = "This is the full passage text...")
+    @NotBlank(message = "Full text is required")
+    private String fullText;
 
-        String actualText = request.getFullText().substring(
-                request.getStartPosition(), request.getEndPosition()
-        );
-        if (!actualText.equals(request.getSelectedText())) {
-            throw new RuntimeException("Selected text doesn't match position");
-        }
+    @Schema(description = "Vietnamese meaning (cannot be empty)", example = "Bảo vệ môi trường")
+    @NotBlank(message = "Vietnamese meaning is required")
+    private String vietnameseMeaning;
 
-        Optional<TextAnnotation> exitingAnnotation = annotationRepository.findBySessionIdAndPositionRange(
-                request.getSessionId(), request.getStartPosition(), request.getEndPosition()
-        );
+    @Schema(description = "IPA pronunciation (optional)", example = "/ɪnˌvaɪ.rənˈmen.təl/")
+    private String ipa;
 
-        if(exitingAnnotation.isPresent()) {
-            throw new RuntimeException("Annotation already exists at this position");
-        }
-
-        Optional<Vocabulary> exitingVocabulary = vocabularyRepository.findByWordLowercase(request.getSelectedText().toLowerCase());
-        Vocabulary vocabulary;
-        boolean isNewVocabulary = false;
-        if(exitingVocabulary.isPresent()) {
-            vocabulary = exitingVocabulary.get();
-            isNewVocabulary = false;
-            if(request.getIpa()  != null && vocabulary.getPronunciationIpa() == null) {
-                vocabulary.setPronunciationIpa(request.getIpa());
-                vocabularyRepository.save(vocabulary);
-            }
-        }else {
-            vocabulary = new Vocabulary();
-            vocabulary.setWord(request.getSelectedText());
-            vocabulary.setWordLowercase(request.getSelectedText().toLowerCase());
-            vocabulary.setPronunciationIpa(request.getIpa());
-            vocabulary.setDifficultyLevel(1); // Default
-            vocabulary = vocabularyRepository.save(vocabulary);
-
-            WordDefinition definition = new WordDefinition();
-            definition.setVocabularyId(vocabulary.getId());
-            definition.setDefinitionVietnamese(request.getVietnameseMeaning());
-            definition.setIsPrimary(true);
-            wordDefinitionRepository.save(definition);
-
-            isNewVocabulary = true;
-        }
-
-        boolean isNewForSession = !annotationRepository.existsBySessionIdAndVocabularyId(
-                request.getSessionId(), vocabulary.getId()
-        );
-
-        if(isNewForSession) {
-            session.setNewWordsCount(session.getNewWordsCount() + 1);
-            sessionRepository.save(session);
-        }
-
-        TextAnnotation annotation = new TextAnnotation();
-        annotation.setReadingSession(session);
-        annotation.setReadingSessionId(request.getSessionId());
-        annotation.setVocabulary(vocabulary);
-        annotation.setVocabularyId(vocabulary.getId());
-        annotation.setStartPosition(request.getStartPosition());
-        annotation.setEndPosition(request.getEndPosition());
-        annotation.setSelectedText(request.getSelectedText());
-        annotation.setContextBefore(
-                extractContextBefore(request.getFullText(), request.getStartPosition(), 75)
-        );
-        annotation.setContextAfter(
-                extractContextAfter(request.getFullText(), request.getEndPosition(), 75)
-        );
-        annotation.setAnnotationNote(request.getNote());
-        annotationRepository.save(annotation);
-
-        VocabularyInfo vocabularyInfo = new VocabularyInfo();
-        vocabularyInfo.setVocabularyId(vocabulary.getId());
-        vocabularyInfo.setWord(vocabulary.getWord());
-        vocabularyInfo.setPronunciationIPA(vocabulary.getPronunciationIpa());
-        WordDefinition primaryDef = wordDefinitionRepository
-                .findByVocabularyIdAndIsPrimary(vocabulary.getId(), true)
-                .orElse(null);
-
-        if (primaryDef != null) {
-            vocabularyInfo.setVietnameseMeaning(primaryDef.getDefinitionVietnamese());
-        }
-
-        CreateAnnotationResponse response = new CreateAnnotationResponse();
-        response.setAnnotationId(annotation.getId());
-        response.setVocabularyId(vocabulary.getId());
-        response.setSelectedText(annotation.getSelectedText());
-        response.setStartPosition(annotation.getStartPosition());
-        response.setEndPosition(annotation.getEndPosition());
-        response.setHighlightColor(annotation.getHighlightColor());
-        response.setCreatedAt(annotation.getAnnotationTimestamp());
-        response.setIsNewVocabulary(isNewVocabulary);
-        response.setSessionNewWordsCount(session.getNewWordsCount());
-        response.setVocabulary(vocabularyInfo);
-
-        return response;
-    }
-
-    @Override
-    @Transactional
-    public boolean deleteAnnotation(Long annotationId) {
-        try {
-            TextAnnotation annotation = annotationRepository.findById(annotationId)
-                    .orElseThrow(() -> new AnnotationNotFoundException("Annotation not found: " + annotationId));
-
-            // 2. Get session info trước khi delete
-            Long sessionId = annotation.getReadingSessionId();
-            ReadingSession session = sessionRepository.findById(sessionId)
-                    .orElseThrow(() -> new SessionNotFoundException("Session not found"));
-
-            annotationRepository.delete(annotation);
-
-            int newCount = Math.max(0, session.getNewWordsCount() - 1);
-            session.setNewWordsCount(newCount);
-            sessionRepository.save(session);
-            return true;
-        }catch (Exception e) {
-            return false;
-        }
-
-
-
-    }
-
-    @Override
-    public List<AnnotationInfo> getSessionAnnotations(Long sessionId) {
-        ReadingSession session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new SessionNotFoundException("Session not found: " + sessionId));
-
-        // Optional: Check ownership
-//         if (!session.getUserId().equals(getCurrentUserId())) {
-//             throw new AccessDeniedException("Access denied");
-//         }
-
-        List<TextAnnotation> annotations = annotationRepository
-                .findBySessionIdWithVocabularyOrderByPosition(sessionId);
-
-
-        return annotations.stream()
-                .map(this::mapToAnnotationResponse)
-                .collect(Collectors.toList());
-    }
-
-    private AnnotationInfo mapToAnnotationResponse(TextAnnotation annotation) {
-        AnnotationInfo response = new AnnotationInfo();
-        response.setAnnotationId(annotation.getId());
-        response.setSelectedText(annotation.getSelectedText());
-        response.setStartPosition(annotation.getStartPosition());
-        response.setEndPosition(annotation.getEndPosition());
-        response.setContextBefore(annotation.getContextBefore());
-        response.setContextAfter(annotation.getContextAfter());
-        response.setHighlightColor(annotation.getHighlightColor());
-        response.setPersonalDifficulty(annotation.getPersonalDifficulty());
-        response.setAnnotationNote(annotation.getAnnotationNote());
-
-        // Map vocabulary
-        if (annotation.getVocabulary() != null) {
-            response.setVocabulary(mapToVocabularyInfo(annotation.getVocabulary()));
-        }
-
-        return response;
-    }
-
-    private VocabularyInfo mapToVocabularyInfo(Vocabulary vocabulary) {
-        VocabularyInfo info = new VocabularyInfo();
-        info.setVocabularyId(vocabulary.getId());
-        info.setWord(vocabulary.getWord());
-        info.setPronunciationIPA(vocabulary.getPronunciationIpa());
-        info.setWordType(vocabulary.getWordType());
-        info.setDifficultyLevel(vocabulary.getDifficultyLevel());
-        WordDefinition primaryDef = wordDefinitionRepository
-                .findByVocabularyIdAndIsPrimary(vocabulary.getId(), true)
-                .orElse(null);
-
-        if (primaryDef != null) {
-            info.setVietnameseMeaning(primaryDef.getDefinitionVietnamese());
-        }
-
-        return info;
-    }
-
-    private String extractContextBefore(String fullText, int position, int maxLength) {
-        if (fullText == null || position <= 0) {
-            return "";
-        }
-
-        // Đảm bảo không vượt quá boundaries
-        int start = Math.max(0, position - maxLength);  // Không âm
-        int end = Math.min(position, fullText.length()); // Không vượt text length
-
-        if (start >= end) {
-            return "";
-        }
-
-        return fullText.substring(start, end).trim();
-    }
-
-    private String extractContextAfter(String fullText, int position, int maxLength) {
-        if (fullText == null || position >= fullText.length()) {
-            return "";
-        }
-
-        // Đảm bảo không vượt quá boundaries
-        int start = Math.max(0, Math.min(position, fullText.length()));
-        int end = Math.min(fullText.length(), position + maxLength);
-
-        if (start >= end) {
-            return "";
-        }
-
-        return fullText.substring(start, end).trim();
-    }
-}
-package com.longtn.vocab.repository;
-
-import com.longtn.vocab.model.ReadingSession;
-import com.longtn.vocab.model.TextAnnotation;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-
-import java.util.List;
-import java.util.Optional;
-
-public interface TextAnnotationRepository extends JpaRepository<TextAnnotation,Long> {
-@Query("""
-SELECT ta FROM TextAnnotation ta
-JOIN FETCH ta.vocabulary v
-LEFT JOIN FETCH ta.wordDefinition wd
-WHERE ta.readingSession.id = :sessionId
-ORDER BY ta.startPosition
-""")
-List<TextAnnotation> findBySessionIdWithVocabularyAndDefinitions(@Param("sessionId") Long sessionId);
-
-    @Query("""
-        SELECT ta FROM TextAnnotation ta 
-        JOIN FETCH ta.vocabulary v 
-        LEFT JOIN FETCH ta.wordDefinition wd
-        WHERE ta.readingSessionId = :sessionId 
-        ORDER BY ta.startPosition ASC
-    """)
-    List<TextAnnotation> findBySessionIdWithVocabularyOrderByPosition(@Param("sessionId") Long sessionId);
-
-    Boolean existsBySessionIdAndVocabularyId(Long sessionId, Long vocabularyId);
-
-    Optional<TextAnnotation> findBySessionIdAndPositionRange(Long sessionId, int startPosition, int endPosition);
-
-    int countByReadingSessionId(Long sessionId);
-}
+    @Schema(description = "Personal note (optional)", example = "Từ này hay gặp trong bài IELTS Reading")
+    private String note;
+}" 

@@ -3,7 +3,9 @@ package com.longtn.vocab.service;
 import com.longtn.vocab.dtos.request.CreateSessionRequest;
 import com.longtn.vocab.dtos.response.SessionInfo;
 import com.longtn.vocab.model.ReadingSession;
+import com.longtn.vocab.model.User;
 import com.longtn.vocab.repository.ReadingSessionRepository;
+import com.longtn.vocab.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -15,10 +17,13 @@ public class SessionServiceImpl implements SessionService {
     @Autowired
     private ReadingSessionRepository readingSessionRepository;
 
+    private UserRepository userRepository;
+
     @Override
     public SessionInfo createSession(Long userId, CreateSessionRequest request) {
+        User user =userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
         ReadingSession session = new ReadingSession();
-        session.setUserId(userId);
+        session.setUser(user);
         session.setTitle(request.getTitle());
         session.setOriginalText(request.getOriginalText());
         session.setSessionDate(LocalDate.now());

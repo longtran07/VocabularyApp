@@ -30,20 +30,20 @@ public class User {
     @Column(name = "full_name", length = 100)
     private String fullName;
 
-    @Column(name = "preferred_language", length = 10, columnDefinition = "varchar(10) default 'vi'")
+    @Column(name = "preferred_language", length = 10)
     private String preferredLanguage = "vi";
 
     @Column(name = "timezone", length = 50, columnDefinition = "varchar(50) default 'Asia/Ho_Chi_Minh'")
     private String timezone = "Asia/Ho_Chi_Minh";
 
-    @Column(name = "is_active", columnDefinition = "tinyint(1) default 1")
+    @Column(name = "is_active")
     private Boolean isActive = true;
 
     @CreationTimestamp
-    @Column(name = "created_at", updatable = false, columnDefinition = "timestamp default CURRENT_TIMESTAMP")
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
-    @Column(name = "updated_at", columnDefinition = "timestamp default CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP")
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 }

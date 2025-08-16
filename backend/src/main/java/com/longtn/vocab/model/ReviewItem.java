@@ -1,5 +1,6 @@
 package com.longtn.vocab.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
@@ -8,40 +9,41 @@ import java.time.LocalDateTime;
 
 @Data
 @Entity
-@Table(name = "review_items", uniqueConstraints = {
-        @UniqueConstraint(columnNames = {"review_session_id", "vocabulary_id"}, name = "unique_review_vocabulary")
-})
+@Table(name = "review_items",
+        uniqueConstraints = {
+                @UniqueConstraint(columnNames = {"review_session_id", "vocabulary_id"}, name = "unique_review_vocabulary")
+        },
+        indexes = {
+                @Index(name = "idx_review_items_session", columnList = "review_session_id"),
+                @Index(name = "idx_review_items_vocabulary", columnList = "vocabulary_id"),
+                @Index(name = "idx_review_items_correct", columnList = "is_correct")
+        }
+)
 public class ReviewItem {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "review_session_id", nullable = false)
-    private Long reviewSessionId;
-
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "review_session_id", referencedColumnName = "id", insertable = false, updatable = false)
+    @JoinColumn(name = "review_session_id", nullable = false)
+    @JsonIgnore
     private ReviewSession reviewSession;
 
-    @Column(name = "vocabulary_id", nullable = false)
-    private Long vocabularyId;
-
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "vocabulary_id", referencedColumnName = "id", insertable = false, updatable = false)
+    @JoinColumn(name = "vocabulary_id", nullable = false)
+    @JsonIgnore
     private Vocabulary vocabulary;
 
-    @Column(name = "word_definition_id")
-    private Long wordDefinitionId;
-
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "word_definition_id", referencedColumnName = "id", insertable = false, updatable = false)
+    @JoinColumn(name = "word_definition_id")
+    @JsonIgnore
     private WordDefinition wordDefinition;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "question_type", columnDefinition = "enum('word_to_meaning','meaning_to_word','fill_blank','pronunciation')")
+    @Column(name = "question_type")
     private QuestionType questionType;
 
-    @Column(name = "question_text", columnDefinition = "text")
+    @Column(name = "question_text")
     private String questionText;
 
     @Column(name = "correct_answer", length = 200)
@@ -71,11 +73,11 @@ public class ReviewItem {
     @Column(name = "difficulty_presented")
     private Integer difficultyPresented;
 
-    @Column(name = "source_context", columnDefinition = "text")
+    @Column(name = "source_context")
     private String sourceContext;
 
     @CreationTimestamp
-    @Column(name = "answered_at", columnDefinition = "timestamp default CURRENT_TIMESTAMP")
+    @Column(name = "answered_at", updatable = false)
     private LocalDateTime answeredAt;
 
     public enum QuestionType {
@@ -84,6 +86,4 @@ public class ReviewItem {
         FILL_BLANK,
         PRONUNCIATION
     }
-
-    // Có thể thêm quan hệ nếu cần
 }
