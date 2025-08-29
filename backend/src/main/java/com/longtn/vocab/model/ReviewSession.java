@@ -56,7 +56,7 @@ public class ReviewSession {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status")
-    private SessionStatus status = SessionStatus.IN_PROGRESS;
+    private SessionStatus status = SessionStatus.DRAFT;
 
     @Column(name = "notes")
     private String notes;
@@ -71,9 +71,7 @@ public class ReviewSession {
         RANDOM_TEST
     }
 
-    public enum SessionStatus {
-        IN_PROGRESS,
-        COMPLETED,
-        ABANDONED
+    enum SessionStatus {
+        DRAFT, COMPLETED, ARCHIVED
     }
 }

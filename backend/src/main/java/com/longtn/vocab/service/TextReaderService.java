@@ -1,4 +1,8 @@
 package com.longtn.vocab.service;
 
-public class TextReaderService {
+import com.longtn.vocab.dtos.ApiResponse;
+import com.longtn.vocab.dtos.response.SessionWordsResponseDTO;
+
+public interface TextReaderService {
+
 }

@@ -6,6 +6,7 @@ import com.longtn.vocab.dtos.ExternalDictionaryDTO;
 import com.longtn.vocab.dtos.response.DictionaryResponse;
 import com.longtn.vocab.model.Vocabulary;
 import com.longtn.vocab.model.WordDefinition;
+import com.longtn.vocab.repository.TextAnnotationRepository;
 import com.longtn.vocab.repository.VocabularyRepository;
 import com.longtn.vocab.repository.WordDefinitionRepository;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ public class DictionaryService {
     private final VocabularyRepository vocabRepo;
     private final WordDefinitionRepository defRepo;
     private final ExternalDictionaryClient externalClient;
+    private final TextAnnotationRepository textAnnotationRepository;
 
     private final StorageService storageService;
     private final WebClient webClient;

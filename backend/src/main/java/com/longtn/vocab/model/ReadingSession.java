@@ -73,6 +73,12 @@ public class ReadingSession {
     @Column(name = "tags", length = 500)
     private String tags;
 
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
+
+    @Column(name = "final_word_count")
+    private Integer finalWordCount;
+
     @OneToMany(mappedBy = "readingSession", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<TextAnnotation> annotations;
 
