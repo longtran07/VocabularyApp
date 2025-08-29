@@ -9,39 +9,28 @@ import jakarta.validation.constraints.*;
 @Data
 @Schema(description = "Request to create new Annotation in a reading session")
 public class CreateAnnotationRequest {
-
-    @Schema(description = "Session ID (must exist in reading_sessions table)", example = "123")
-    @NotNull(message = "Session ID cannot be null")
+    @NotNull(message = "Session ID is required")
     private Long sessionId;
 
-    @Schema(description = "Selected text (1-100 chars, only letters and spaces)", example = "environment protection")
-    @NotBlank(message = "Selected text is required")
-    @Size(min = 1, max = 100, message = "Selected text must be between 1 and 100 characters")
-    @Pattern(regexp = "^[A-Za-z ]+$", message = "Selected text can only contain letters and spaces")
+    @NotBlank(message = "Selected text cannot be blank")
+    @Size(max = 200, message = "Selected text too long")
     private String selectedText;
 
-    @Schema(description = "Start position (>= 0, < fullText.length())", example = "15")
     @NotNull(message = "Start position is required")
-    @Min(value = 0, message = "Start position must be >= 0")
+    @Min(value = 0, message = "Start position must be non-negative")
     private Integer startPosition;
 
-    @Schema(description = "End position (> startPosition, <= fullText.length())", example = "35")
     @NotNull(message = "End position is required")
-    @Min(value = 1, message = "End position must be > start position")
+    @Min(value = 0, message = "End position must be non-negative")
     private Integer endPosition;
 
-    @Schema(description = "Full text of the reading session, used to extract context", example = "This is the full passage text...")
-    @NotBlank(message = "Full text is required")
-    private String fullText;
-
-    @Schema(description = "Vietnamese meaning (cannot be empty)", example = "Bảo vệ môi trường")
     @NotBlank(message = "Vietnamese meaning is required")
+    @Size(max = 1000, message = "Vietnamese meaning too long")
     private String vietnameseMeaning;
 
-    @Schema(description = "IPA pronunciation (optional)", example = "/ɪnˌvaɪ.rənˈmen.təl/")
+    @Size(max = 200, message = "IPA too long")
     private String ipa;
 
-    @Schema(description = "Personal note (optional)", example = "Từ này hay gặp trong bài IELTS Reading")
+    @Size(max = 1000, message = "Note too long")
     private String note;
 }
-

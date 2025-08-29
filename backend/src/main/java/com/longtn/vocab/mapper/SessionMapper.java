@@ -23,22 +23,17 @@ public class SessionMapper {
         return response;
     }
 
-    private SessionInfo mapToSessionInfo(ReadingSession session) {
+    public SessionInfo mapToSessionInfo(ReadingSession session) {
         SessionInfo info = new SessionInfo();
         info.setId(session.getId());
-        info.setTitle(session.getTitle());
-        info.setOriginalText(session.getOriginalText());
-        info.setTextSource(session.getTextSource());
-        info.setTextLanguage(session.getTextLanguage());
+        info.setTitle(session.getTitle());                    // ← ADD
+        info.setStatus(session.getStatus());                  // ← ADD
+        info.setIsEditable(session.isEditable());             // ← ADD
         info.setTotalWordCount(session.getTotalWordCount());
         info.setNewWordsCount(session.getNewWordsCount());
-        info.setEstimatedDifficulty(session.getEstimatedDifficulty());
-        info.setReadingDurationMinutes(session.getReadingDurationMinutes());
         info.setSessionDate(session.getSessionDate());
-        info.setNotes(session.getNotes());
-        info.setTags(session.getTags());
         info.setCreatedAt(session.getCreatedAt());
-        info.setUpdatedAt(session.getUpdatedAt());
+        info.setNotes(session.getNotes());
         return info;
     }
 
@@ -57,7 +52,6 @@ public class SessionMapper {
         info.setContextBefore(annotation.getContextBefore());
         info.setContextAfter(annotation.getContextAfter());
         info.setHighlightColor(annotation.getHighlightColor());
-        info.setPersonalDifficulty(annotation.getPersonalDifficulty());
         info.setAnnotationNote(annotation.getAnnotationNote());
 
         // Map vocabulary info

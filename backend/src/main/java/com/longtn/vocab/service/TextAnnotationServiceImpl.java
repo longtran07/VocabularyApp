@@ -38,24 +38,12 @@ public class TextAnnotationServiceImpl implements  TextAnnotationService {
     @Override
     @Transactional
     public CreateAnnotationResponse createAnnotation(CreateAnnotationRequest request){
+        WordDefinition wordDefinition;
 
         ReadingSession session = sessionRepository.findById(request.getSessionId())
                 .orElseThrow(() -> new SessionNotFoundException("Session not found: " + request.getSessionId()));
 
-        // Thêm validation cho position
-        if (request.getStartPosition() < 0 ||
-                request.getEndPosition() > request.getFullText().length() ||
-                request.getStartPosition() >= request.getEndPosition()) {
-            throw new ValidationException("Invalid text position");
-        }
-
-        String actualText = request.getFullText().substring(
-                request.getStartPosition(), request.getEndPosition()
-        );
-        if (!actualText.equals(request.getSelectedText())) {
-            throw new RuntimeException("Selected text doesn't match position");
-        }
-
+        // Thêm validation cho positi
         Optional<TextAnnotation> exitingAnnotation = annotationRepository.findBySessionIdAndPositionRange(
                 request.getSessionId(), request.getStartPosition(), request.getEndPosition()
         );
@@ -74,6 +62,7 @@ public class TextAnnotationServiceImpl implements  TextAnnotationService {
                 vocabulary.setPronunciationIpa(request.getIpa());
                 vocabularyRepository.save(vocabulary);
             }
+            wordDefinition = findOrCreateDefinition(vocabulary, request.getVietnameseMeaning());
         }else {
             vocabulary = new Vocabulary();
             vocabulary.setWord(request.getSelectedText());
@@ -82,11 +71,11 @@ public class TextAnnotationServiceImpl implements  TextAnnotationService {
             vocabulary.setDifficultyLevel(1); // Default
             vocabulary = vocabularyRepository.save(vocabulary);
 
-            WordDefinition definition = new WordDefinition();
-            definition.setVocabulary(vocabulary);
-            definition.setDefinitionVietnamese(request.getVietnameseMeaning());
-            definition.setIsPrimary(true);
-            wordDefinitionRepository.save(definition);
+            wordDefinition = new WordDefinition();
+            wordDefinition.setVocabulary(vocabulary);
+            wordDefinition.setDefinitionVietnamese(request.getVietnameseMeaning());
+            wordDefinition.setIsPrimary(true);
+            wordDefinition = wordDefinitionRepository.save(wordDefinition);
 
             isNewVocabulary = true;
         }
@@ -103,29 +92,25 @@ public class TextAnnotationServiceImpl implements  TextAnnotationService {
         TextAnnotation annotation = new TextAnnotation();
         annotation.setReadingSession(session);
         annotation.setVocabulary(vocabulary);
+        annotation.setWordDefinition(wordDefinition);
         annotation.setStartPosition(request.getStartPosition());
         annotation.setEndPosition(request.getEndPosition());
         annotation.setSelectedText(request.getSelectedText());
-        annotation.setContextBefore(
-                extractContextBefore(request.getFullText(), request.getStartPosition(), 75)
-        );
-        annotation.setContextAfter(
-                extractContextAfter(request.getFullText(), request.getEndPosition(), 75)
-        );
         annotation.setAnnotationNote(request.getNote());
+
+        annotation.setContextBefore(extractContextBefore(session.getOriginalText(),
+                request.getStartPosition(), 75));
+        annotation.setContextAfter(extractContextAfter(session.getOriginalText(),
+                request.getEndPosition(), 75));
+
         annotationRepository.save(annotation);
 
         VocabularyInfo vocabularyInfo = new VocabularyInfo();
         vocabularyInfo.setVocabularyId(vocabulary.getId());
         vocabularyInfo.setWord(vocabulary.getWord());
         vocabularyInfo.setPronunciationIPA(vocabulary.getPronunciationIpa());
-        WordDefinition primaryDef = wordDefinitionRepository
-                .findByVocabularyAndIsPrimary(vocabulary,true)
-                .orElse(null);
+        vocabularyInfo.setVietnameseMeaning(wordDefinition.getDefinitionVietnamese());
 
-        if (primaryDef != null) {
-            vocabularyInfo.setVietnameseMeaning(primaryDef.getDefinitionVietnamese());
-        }
 
         CreateAnnotationResponse response = new CreateAnnotationResponse();
         response.setAnnotationId(annotation.getId());
@@ -142,21 +127,27 @@ public class TextAnnotationServiceImpl implements  TextAnnotationService {
         return response;
     }
 
+
+
     @Override
     @Transactional
     public void deleteAnnotation(Long annotationId) {
-            TextAnnotation annotation = annotationRepository.findById(annotationId)
-                    .orElseThrow(() -> new AnnotationNotFoundException("Annotation not found: " + annotationId));
+        TextAnnotation annotation = annotationRepository.findById(annotationId)
+                .orElseThrow(() -> new AnnotationNotFoundException("Annotation not found: " + annotationId));
 
-            // 2. Get session info trước khi delete
-            ReadingSession session = annotation.getReadingSession();
+        ReadingSession session = annotation.getReadingSession();
+        Long vocabularyId = annotation.getVocabulary().getId();
+        Long sessionId = session.getId();
 
-            annotationRepository.delete(annotation);
+        // Delete annotation first
+        annotationRepository.delete(annotation);
+        boolean hasOtherAnnotations = annotationRepository
+                .existsBySessionIdAndVocabularyId(sessionId, vocabularyId);
 
-            int newCount = Math.max(0, session.getNewWordsCount() - 1);
-            session.setNewWordsCount(newCount);
+        if (!hasOtherAnnotations) {
+            session.setNewWordsCount(Math.max(0, session.getNewWordsCount() - 1));
             sessionRepository.save(session);
-
+        }
     }
 
     @Override
@@ -187,12 +178,23 @@ public class TextAnnotationServiceImpl implements  TextAnnotationService {
         response.setContextBefore(annotation.getContextBefore());
         response.setContextAfter(annotation.getContextAfter());
         response.setHighlightColor(annotation.getHighlightColor());
-        response.setPersonalDifficulty(annotation.getPersonalDifficulty());
         response.setAnnotationNote(annotation.getAnnotationNote());
 
         // Map vocabulary
         if (annotation.getVocabulary() != null) {
-            response.setVocabulary(mapToVocabularyInfo(annotation.getVocabulary()));
+            VocabularyInfo vocabInfo = new VocabularyInfo();
+            vocabInfo.setVocabularyId(annotation.getVocabulary().getId());
+            vocabInfo.setWord(annotation.getVocabulary().getWord());
+            vocabInfo.setPronunciationIPA(annotation.getVocabulary().getPronunciationIpa());
+            vocabInfo.setWordType(annotation.getVocabulary().getWordType());
+            vocabInfo.setDifficultyLevel(annotation.getVocabulary().getDifficultyLevel());
+
+            // Dùng wordDefinition từ annotation thay vì query lại
+            if (annotation.getWordDefinition() != null) {
+                vocabInfo.setVietnameseMeaning(annotation.getWordDefinition().getDefinitionVietnamese());
+            }
+
+            response.setVocabulary(vocabInfo);
         }
 
         return response;
@@ -247,4 +249,27 @@ public class TextAnnotationServiceImpl implements  TextAnnotationService {
 
         return fullText.substring(start, end).trim();
     }
+
+    private WordDefinition findOrCreateDefinition(Vocabulary vocabulary, String vietnameseMeaning) {
+        // Check if this exact meaning exists
+        List<WordDefinition> definitions = wordDefinitionRepository
+                .findByVocabularyIdOrderByIsPrimaryDesc(vocabulary.getId());
+
+        Optional<WordDefinition> existingDef = definitions.stream()
+                .filter(def -> vietnameseMeaning.trim().equalsIgnoreCase(def.getDefinitionVietnamese().trim()))
+                .findFirst();
+
+        if (existingDef.isPresent()) {
+            return existingDef.get();
+        }
+
+        // Create new definition
+        WordDefinition newDef = new WordDefinition();
+        newDef.setVocabulary(vocabulary);
+        newDef.setDefinitionVietnamese(vietnameseMeaning);
+        newDef.setIsPrimary(definitions.isEmpty()); // Primary nếu là definition đầu tiên
+
+        return wordDefinitionRepository.save(newDef);
+    }
+
 }

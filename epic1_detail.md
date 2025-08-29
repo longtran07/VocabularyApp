@@ -34,12 +34,12 @@
 1. Session Management APIs
 
 POST /api/sessions
-- Input: { originalText, title }  
-- Output: { sessionId, wordCount, createdAt }
+- Input: { originalText }  
+- Output: { sessionId, wordCount, createdAt, newWordsCount }
 - Logic: Tạo reading session mới, count words
 
 GET /api/sessions/{id}
-- Output: { sessionId, originalText, title, annotations[] }
+- Output: {     SessionInfo session; List<AnnotationInfo> annotations;}
 - Logic: Load session với tất cả annotations để restore highlights
 2. Annotation APIs
 

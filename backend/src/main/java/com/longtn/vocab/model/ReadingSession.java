@@ -1,5 +1,6 @@
 package com.longtn.vocab.model;
 
+import com.longtn.vocab.common.SessionStatus;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
@@ -28,6 +29,10 @@ public class ReadingSession {
 
     @Column(name = "title", nullable = false, length = 200)
     private String title;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status")
+    private SessionStatus status = SessionStatus.DRAFT;
 
     @Lob
     @Column(name = "original_text", nullable = false)
@@ -70,4 +75,9 @@ public class ReadingSession {
 
     @OneToMany(mappedBy = "readingSession", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<TextAnnotation> annotations;
+
+    // Thêm helper method
+    public boolean isEditable() {
+        return this.status == SessionStatus.DRAFT;
+    }
 }

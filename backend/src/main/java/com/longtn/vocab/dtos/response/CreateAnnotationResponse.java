@@ -14,6 +14,8 @@ public class CreateAnnotationResponse {
     @Schema(description = "ID của từ vựng liên kết", example = "789")
     private Long vocabularyId;
 
+    private Long wordDefinitionId;
+
     @Schema(description = "Text được highlight", example = "phenomenon")
     private String selectedText;
 

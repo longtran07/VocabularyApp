@@ -16,7 +16,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -32,19 +34,28 @@ public class VocabularyServiceImpl implements VocabularyService{
         log.debug("Searching vocabulary with query: '{}', limit: {}", query, limit);
 
         String normalizedQuery = query.trim().toLowerCase();
+        Pageable pageable = PageRequest.of(0, limit);
 
         // Search exact match first, then partial match
-        List<Vocabulary> exactMatches = vocabularyRepository.findByWordLowercaseStartingWith(normalizedQuery, PageRequest.of(0, limit));
+        Optional<Vocabulary> exactMatch = vocabularyRepository.findByWordLowercase(normalizedQuery);
 
-        boolean exists = !exactMatches.isEmpty() &&
-                exactMatches.get(0).getWordLowercase().equals(normalizedQuery);
+        List<Vocabulary> partialMatches = vocabularyRepository.findByWordLowercaseStartingWith(normalizedQuery, pageable);
+        if (exactMatch.isPresent()) {
+            // Loại bỏ exact từ partial nếu có
+            partialMatches = partialMatches.stream()
+                    .filter(v -> !v.getId().equals(exactMatch.get().getId()))
+                    .collect(Collectors.toList());
+        }
+        List<Vocabulary> results = new ArrayList<>();
+        exactMatch.ifPresent(results::add);
+        results.addAll(partialMatches);
 
-        List<VocabularySearchItem> searchItems = exactMatches.stream()
+        List<VocabularySearchItem> searchItems = results.stream()
                 .map(this::mapToSearchItem)
                 .collect(Collectors.toList());
 
         return VocabularySearchResponse.builder()
-                .exists(exists)
+                .exists(exactMatch.isPresent())
                 .query(query)
                 .results(searchItems)
                 .totalFound(searchItems.size())
@@ -72,11 +83,9 @@ public class VocabularyServiceImpl implements VocabularyService{
     }
 
     private VocabularySearchItem mapToSearchItem(Vocabulary vocabulary) {
-        // Get primary definition
-        List<WordDefinition> definitions = wordDefinitionRepository.findByVocabularyAndIsPrimaryTrue(vocabulary);
-        WordDefinition primaryDefinition = definitions.isEmpty() ? null : definitions.get(0);
+        Optional<WordDefinition> primaryDefinition = wordDefinitionRepository
+                .findByVocabularyAndIsPrimary(vocabulary, true);
 
-        // Get all meanings for this word
         List<String> meanings = wordDefinitionRepository.findByVocabularyId(vocabulary.getId())
                 .stream()
                 .map(WordDefinition::getDefinitionVietnamese)
@@ -86,7 +95,7 @@ public class VocabularyServiceImpl implements VocabularyService{
                 .vocabularyId(vocabulary.getId())
                 .word(vocabulary.getWord())
                 .wordType(vocabulary.getWordType())
-                .primaryMeaning(primaryDefinition != null ? primaryDefinition.getDefinitionVietnamese() : null)
+                .primaryMeaning(primaryDefinition.map(WordDefinition::getDefinitionVietnamese).orElse(null))
                 .allMeanings(meanings)
                 .pronunciationIpa(vocabulary.getPronunciationIpa())
                 .difficultyLevel(vocabulary.getDifficultyLevel())

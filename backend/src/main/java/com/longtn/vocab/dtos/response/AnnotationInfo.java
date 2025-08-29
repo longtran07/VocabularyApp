@@ -3,8 +3,6 @@ package com.longtn.vocab.dtos.response;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-import java.util.List;
-
 @Data
 @Schema(description = "Word annotation information")
 public class AnnotationInfo {
@@ -29,9 +27,6 @@ public class AnnotationInfo {
 
     @Schema(description = "Highlight color", example = "yellow")
     private String highlightColor;
-
-    @Schema(description = "Personal difficulty rating 1-5", example = "3")
-    private Integer personalDifficulty;
 
     @Schema(description = "Personal annotation note", example = "Từ hay gặp IELTS")
     private String annotationNote;

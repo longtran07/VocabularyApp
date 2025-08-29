@@ -6,13 +6,13 @@ import { Injectable } from '@angular/core';
   providedIn: 'root'
 })
 export class TextReaderService {
-    private API_BASE = 'http://localhost:8080/api'; // base URL backend (thay đổi nếu cần)
+    private API_BASE = 'http://localhost:8998/api'; // base URL backend (thay đổi nếu cần)
 
     constructor(private http: HttpClient) { }
 
     // Tìm nghĩa từ điển
-    lookupDictionary(word: string): Observable<any> {
-        return this.http.get<any>(`${this.API_BASE}/dictionary/${encodeURIComponent(word)}`);
+    searchVocabulary(word: string): Observable<any> {
+    return this.http.get(`${this.API_BASE}/vocabulary/search?q=${encodeURIComponent(word)}`);
     }
 
     // Lưu annotation (POST /api/annotations)
@@ -32,7 +32,7 @@ export class TextReaderService {
 
     // Tạo session đọc mới (POST /api/sessions/create)
     createSession(sessionData: any): Observable<any> {
-        return this.http.post<any>(`${this.API_BASE}/sessions/create`, sessionData);
+        return this.http.post<any>(`${this.API_BASE}/sessions`, sessionData);
     }
 
     // Lấy session chi tiết (GET /api/sessions/{id})

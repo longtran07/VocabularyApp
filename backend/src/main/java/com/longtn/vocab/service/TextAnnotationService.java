@@ -1,7 +1,6 @@
 package com.longtn.vocab.service;
 
 import com.longtn.vocab.dtos.request.CreateAnnotationRequest;
-import com.longtn.vocab.dtos.response.AnnotationBySessionIdResponse;
 import com.longtn.vocab.dtos.response.AnnotationInfo;
 import com.longtn.vocab.dtos.response.CreateAnnotationResponse;
 import com.longtn.vocab.exception.ValidationException;

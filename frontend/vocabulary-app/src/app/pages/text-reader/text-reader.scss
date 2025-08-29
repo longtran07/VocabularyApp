@@ -1,5 +1,5 @@
-.text-highlight {
-  background-color: #fef3c7;
+::ng-deep .text-highlight {
+  background-color: yellow !important;
   border: 1px solid #f59e0b;
   border-radius: 3px;
   padding: 1px 2px;
@@ -11,7 +11,6 @@
     border-color: #d97706;
   }
 }
-
 .annotation-popup {
   position: absolute;
   z-index: 1000;
