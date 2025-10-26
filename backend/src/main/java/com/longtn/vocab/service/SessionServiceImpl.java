@@ -15,10 +15,18 @@ import com.longtn.vocab.repository.ReadingSessionRepository;
 import com.longtn.vocab.repository.TextAnnotationRepository;
 import com.longtn.vocab.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -191,6 +199,60 @@ public class SessionServiceImpl implements SessionService {
         } catch (Exception e) {
             e.printStackTrace();
             return new ApiResponse<>(ConstantResponse.ERROR,null);
+        }
+    }
+
+    @Override
+    public ApiResponse<Page<SessionInfo>> listReadingHistory(int page,int size,String content, String dateRange,String startDate, String endDate, Integer newCount, List<String> tags, List<String> sourceType) {
+        try{
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            LocalDateTime start = null;
+            LocalDateTime end = null;
+            LocalDate today = LocalDate.now();
+
+            switch (dateRange) {
+                case "TODAY" -> {
+                    start = today.atStartOfDay();
+                    end = today.atTime(23, 59, 59);
+                }
+                case "THISWEEK" -> {
+                    start = today.with(DayOfWeek.MONDAY).atStartOfDay();
+                    end = start.plusDays(6).with(LocalTime.of(23, 59, 59));
+                }
+                case "THISMONTH" -> {
+                    start = today.withDayOfMonth(1).atStartOfDay();
+                    end = today.withDayOfMonth(today.lengthOfMonth()).atTime(23, 59, 59);
+                }
+                case null, default -> {
+                    if(startDate != null && !startDate.isEmpty()) {
+                        start = LocalDate.parse(startDate, formatter).atStartOfDay();
+                    }
+                    if(endDate != null && !startDate.isEmpty()) {
+                        end = LocalDate.parse(endDate, formatter).atTime(23,59,59);
+                    }
+                }
+            }
+            Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+            Page<ReadingSession > readingSessionPage = readingSessionRepository.listReadingHistory(
+                    content,start,end, newCount, tags,sourceType,pageable);
+            Page<SessionInfo >  sessionInfoPage = readingSessionPage.map(
+                    session -> {
+                        SessionInfo info = new SessionInfo();
+                        info.setId(session.getId());
+                        info.setTitle(session.getTitle());
+                        info.setSessionDate(session.getSessionDate());
+                        info.setNotes(session.getNotes());
+                        info.setCreatedAt(session.getCreatedAt());
+                        info.setNewWordsCount(session.getNewWordsCount());
+                        info.setIsEditable(session.isEditable());
+                        return info;
+                    }
+            );
+
+            return new ApiResponse<>(ConstantResponse.SUCCESS,sessionInfoPage);
+        }catch (Exception e){
+            e.printStackTrace();
+            return  new ApiResponse<>(ConstantResponse.ERROR,null);
         }
     }
 

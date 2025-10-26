@@ -34,22 +34,22 @@ public class WordDefinition {
     private String definitionEnglish;
 
     @Column(name = "definition_type", length = 20)
-    private String definitionType = "user";
+    private String definitionType = "user"; // nguồn nghĩa
 
     @Column(name = "part_of_speech", length = 30)
     private String partOfSpeech;
 
     @Column(name = "example_sentence")
-    private String exampleSentence;
+    private String exampleSentence; // ví dụ tiếng anh
 
     @Column(name = "example_translation")
-    private String exampleTranslation;
+    private String exampleTranslation; // ví dụ tiếng việt
 
     @Column(name = "example_source", length = 100)
     private String exampleSource;
 
     @Column(name = "usage_note")
-    private String usageNote;
+    private String usageNote; // ghi chú cách dùng
 
     @Column(name = "synonyms", length = 300)
     private String synonyms;
@@ -58,7 +58,7 @@ public class WordDefinition {
     private String antonyms;
 
     @Column(name = "is_primary")
-    private Boolean isPrimary = false;
+    private Boolean isPrimary = false; // nghĩa chính ?
 
     @Column(name = "usage_frequency")
     private Integer usageFrequency = 1;

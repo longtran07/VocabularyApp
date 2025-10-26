@@ -1,0 +1,74 @@
+// Navigation Links - Desktop
+.nav-link {
+  @apply flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 
+         rounded-lg transition-all duration-200 hover:bg-gray-100 hover:text-gray-900;
+  
+  &.nav-active {
+    @apply bg-gradient-to-r from-blue-50 to-purple-50 text-blue-700 shadow-sm;
+    
+    svg {
+      @apply text-blue-600;
+    }
+  }
+}
+
+// Mobile Navigation Links
+.mobile-nav-link {
+  @apply flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 
+         rounded-lg transition-all duration-200 hover:bg-gray-100;
+  
+  &.mobile-nav-active {
+    @apply bg-gradient-to-r from-blue-50 to-purple-50 text-blue-700;
+    
+    svg {
+      @apply text-blue-600;
+    }
+  }
+}
+
+// User Menu Items
+.user-menu-item {
+  @apply flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 
+         hover:bg-gray-50 transition-colors duration-150 cursor-pointer;
+  
+  svg {
+    @apply text-gray-500;
+  }
+  
+  &:hover {
+    svg {
+      @apply text-gray-700;
+    }
+  }
+}
+
+// Animations
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    max-height: 0;
+  }
+  to {
+    opacity: 1;
+    max-height: 500px;
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease-out;
+}
+
+.animate-slideDown {
+  animation: slideDown 0.3s ease-out;
+}

@@ -1,6 +1,20 @@
 <main class="container mx-auto px-4 flex h-screen split-layout">
   <!-- Left content: text editor and toolbar -->
   <div [class.main-expanded]="sidebarCollapsed" class="flex-1 flex flex-col bg-white border-r border-gray-200">
+    <div class="bg-white border-b border-gray-200 sticky top-0 z-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <!-- Breadcrumb -->
+        <div class="flex items-center gap-2 text-sm text-gray-600 mb-4">
+          <button (click)="goBack()" class="text-blue-600 hover:text-blue-700">
+            Sessions
+          </button>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+          </svg>
+          <span>New Session</span>
+        </div>
+      </div>
+    </div>
     <!-- Top Toolbar -->
     <div class="border-b border-gray-200 p-4 bg-white">
       <div class="flex items-center justify-between">

@@ -1,1118 +1,397 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VocabLearner - My Vocabulary Bank</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-        }
-        
-        .sidebar-transition {
-            transition: all 0.3s ease;
-        }
-        
-        .sidebar-collapsed {
-            width: 0;
-            overflow: hidden;
-        }
-        
-        .filter-section {
-            border-bottom: 1px solid #e5e7eb;
-            padding-bottom: 16px;
-            margin-bottom: 16px;
-        }
-        
-        .filter-section:last-child {
-            border-bottom: none;
-            margin-bottom: 0;
-        }
-        
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            display: inline-block;
-            margin-right: 8px;
-        }
-        
-        .status-new { background-color: #ef4444; }
-        .status-learning { background-color: #f59e0b; }
-        .status-review { background-color: #3b82f6; }
-        .status-mastered { background-color: #10b981; }
-        
-        .pos-badge {
-            font-size: 11px;
-            font-weight: 600;
-            padding: 2px 8px;
-            border-radius: 12px;
-            text-transform: uppercase;
-        }
-        
-        .pos-noun { background: #dbeafe; color: #1e40af; }
-        .pos-verb { background: #dcfce7; color: #166534; }
-        .pos-adj { background: #fef3c7; color: #92400e; }
-        .pos-adv { background: #f3e8ff; color: #7c3aed; }
-        
-        .star-rating {
-            display: flex;
-            gap: 2px;
-        }
-        
-        .star {
-            width: 14px;
-            height: 14px;
-            cursor: pointer;
-            transition: color 0.2s ease;
-        }
-        
-        .star.filled {
-            color: #fbbf24;
-        }
-        
-        .star.empty {
-            color: #d1d5db;
-        }
-        
-        .expandable-row {
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.3s ease;
-        }
-        
-        .expandable-row.expanded {
-            max-height: 200px;
-        }
-        
-        .bulk-actions-bar {
-            transform: translateY(100%);
-            transition: transform 0.3s ease;
-        }
-        
-        .bulk-actions-bar.show {
-            transform: translateY(0);
-        }
-        
-        .floating-actions {
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
-            z-index: 40;
-        }
-        
-        .fab {
-            width: 56px;
-            height: 56px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
-            transition: all 0.3s ease;
-            margin-bottom: 12px;
-        }
-        
-        .fab:hover {
-            transform: scale(1.1);
-            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
-        }
-        
-        .fab-main {
-            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-            color: white;
-        }
-        
-        .fab-secondary {
-            background: white;
-            color: #6b7280;
-            border: 1px solid #e5e7eb;
-        }
-        
-        .tag-cloud {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-top: 8px;
-        }
-        
-        .tag {
-            background: #f3f4f6;
-            color: #374151;
-            padding: 4px 8px;
-            border-radius: 12px;
-            font-size: 12px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        
-        .tag:hover {
-            background: #e5e7eb;
-        }
-        
-        .tag.active {
-            background: #3b82f6;
-            color: white;
-        }
-        
-        .slider {
-            -webkit-appearance: none;
-            appearance: none;
-            height: 4px;
-            border-radius: 2px;
-            background: #e5e7eb;
-            outline: none;
-        }
-        
-        .slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            background: #3b82f6;
-            cursor: pointer;
-        }
-        
-        .slider::-moz-range-thumb {
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            background: #3b82f6;
-            cursor: pointer;
-            border: none;
-        }
-        
-        .table-row {
-            transition: all 0.2s ease;
-        }
-        
-        .table-row:hover {
-            background: #f9fafb;
-        }
-        
-        .table-row.selected {
-            background: #eff6ff;
-            border-left: 4px solid #3b82f6;
-        }
-        
-        .dropdown-menu {
-            position: absolute;
-            right: 0;
-            top: 100%;
-            background: white;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-            min-width: 160px;
-            z-index: 10;
-            opacity: 0;
-            visibility: hidden;
-            transform: translateY(-10px);
-            transition: all 0.2s ease;
-        }
-        
-        .dropdown-menu.show {
-            opacity: 1;
-            visibility: visible;
-            transform: translateY(0);
-        }
-        
-        .dropdown-item {
-            padding: 8px 12px;
-            cursor: pointer;
-            transition: background 0.2s ease;
-            font-size: 14px;
-        }
-        
-        .dropdown-item:hover {
-            background: #f3f4f6;
-        }
-        
-        .progress-ring {
-            transform: rotate(-90deg);
-        }
-        
-        .progress-circle {
-            transition: stroke-dasharray 0.3s ease;
-        }
-        
-        @media (max-width: 1024px) {
-            .sidebar-desktop {
-                display: none;
-            }
-            
-            .main-content {
-                margin-left: 0 !important;
-            }
-        }
-        
-        @media (max-width: 768px) {
-            .table-container {
-                overflow-x: auto;
-            }
-            
-            .floating-actions {
-                bottom: 16px;
-                right: 16px;
-            }
-            
-            .fab {
-                width: 48px;
-                height: 48px;
-            }
-        }
-        
-        .export-dropdown {
-            position: absolute;
-            top: 100%;
-            right: 0;
-            background: white;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-            min-width: 180px;
-            z-index: 20;
-            opacity: 0;
-            visibility: hidden;
-            transform: translateY(-10px);
-            transition: all 0.2s ease;
-        }
-        
-        .export-dropdown.show {
-            opacity: 1;
-            visibility: visible;
-            transform: translateY(0);
-        }
-        
-        .view-toggle {
-            display: flex;
-            background: #f3f4f6;
-            border-radius: 8px;
-            padding: 2px;
-        }
-        
-        .view-option {
-            padding: 6px 12px;
-            border-radius: 6px;
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        
-        .view-option.active {
-            background: white;
-            color: #3b82f6;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-        }
-        
-        .category-tree {
-            margin-left: 16px;
-        }
-        
-        .category-item {
-            padding: 4px 0;
-            cursor: pointer;
-            font-size: 14px;
-            color: #6b7280;
-            transition: color 0.2s ease;
-        }
-        
-        .category-item:hover {
-            color: #374151;
-        }
-        
-        .category-item.active {
-            color: #3b82f6;
-            font-weight: 500;
-        }
-        
-        .audio-button {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            background: #f3f4f6;
-            border: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        
-        .audio-button:hover {
-            background: #e5e7eb;
-            transform: scale(1.1);
-        }
-        
-        .audio-button.playing {
-            background: #3b82f6;
-            color: white;
-            animation: pulse 1s infinite;
-        }
-        
-        @keyframes pulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-        }
-    </style>
-</head>
-<body class="bg-gray-50">
-    <!-- Top Toolbar -->
-    <div class="bg-white border-b border-gray-200 sticky top-0 z-30">
-        <div class="px-6 py-4">
-            <div class="flex items-center justify-between mb-4">
-                <!-- Left Section -->
-                <div class="flex items-center gap-4">
-                    <button id="sidebarToggle" class="lg:hidden p-2 hover:bg-gray-100 rounded-lg">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                        </svg>
-                    </button>
-                    <div>
-                        <h1 class="text-2xl font-bold text-gray-900 flex items-center gap-3">
-                            My Vocabulary Bank
-                            <span class="bg-blue-100 text-blue-800 text-sm font-medium px-3 py-1 rounded-full">247 words</span>
-                        </h1>
-                    </div>
-                </div>
+<div class="min-h-screen bg-gray-50 flex container mx-auto">
+  <!-- Sidebar Filter -->
+  <div class="bg-white border-r border-gray-200 transition-all duration-300"
+       [class.w-80]="isSidebarOpen"
+       [class.w-0]="!isSidebarOpen"
+       [class.overflow-hidden]="!isSidebarOpen">
+    <div class="h-full overflow-y-auto">
+      <div class="p-6">
+        <!-- Sidebar Header -->
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-lg font-semibold text-gray-900">Filters</h2>
+          <button (click)="toggleSidebar()" class="md:hidden p-2 text-gray-400 hover:text-gray-600">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
 
-                <!-- Right Section -->
-                <div class="flex items-center gap-3">
-                    <!-- View Toggle -->
-                    <div class="view-toggle">
-                        <div class="view-option active">Table View</div>
-                        <div class="view-option">Card View</div>
-                        <div class="view-option">Study List</div>
-                    </div>
+        <!-- Clear Filters Button -->
+        <div *ngIf="hasActiveFilters()" class="mb-6">
+          <button (click)="clearAllFilters()" 
+                  class="w-full px-4 py-2 text-sm text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors font-medium">
+            Clear All Filters
+          </button>
+        </div>
 
-                    <!-- Export Button -->
-                    <div class="relative">
-                        <button id="exportButton" class="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 flex items-center gap-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-4-4m4 4l4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                            Export
-                        </button>
-                        <div id="exportDropdown" class="export-dropdown">
-                            <div class="dropdown-item">Export as CSV</div>
-                            <div class="dropdown-item">Export as PDF</div>
-                            <div class="dropdown-item">Export Anki Deck</div>
-                            <div class="dropdown-item">Export Study Cards</div>
-                        </div>
-                    </div>
+        <!-- Word Type Filter -->
+        <div class="mb-6 filter-section">
+          <h3 class="text-sm font-medium text-gray-900 mb-3">Word Type</h3>
+          <div class="space-y-2">
+            <label *ngFor="let type of wordTypeOptions" class="flex items-center cursor-pointer group">
+              <input type="checkbox" 
+                     [checked]="isWordTypeSelected(type.value)"
+                     (change)="onWordTypeToggle(type.value)"
+                     class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+              <span class="ml-2 text-sm text-gray-700 group-hover:text-gray-900">{{ type.label }}</span>
+            </label>
+          </div>
+        </div>
 
-                    <!-- Add Word Button -->
-                    <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium flex items-center gap-2">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-                        </svg>
-                        Add Word Manually
-                    </button>
-                </div>
+        <!-- Difficulty Level Filter -->
+        <div class="mb-6 filter-section">
+          <h3 class="text-sm font-medium text-gray-900 mb-3">Difficulty Level</h3>
+          <div class="px-2">
+            <input type="range" 
+                   [(ngModel)]="selectedDifficulty"
+                   (change)="onDifficultyChange(selectedDifficulty)"
+                   min="1" 
+                   max="5" 
+                   class="w-full">
+            <div class="flex justify-between text-xs text-gray-500 mt-2">
+              <span>Beginner</span>
+              <span>Expert</span>
             </div>
+            <div class="text-center text-sm font-medium text-gray-700 mt-2">
+              {{ getDifficultyLabel(selectedDifficulty) }}
+            </div>
+          </div>
+        </div>
 
-            <!-- Search Bar -->
+        <!-- Occurrences Filter -->
+        <div class="mb-6 filter-section">
+          <h3 class="text-sm font-medium text-gray-900 mb-3">Occurrences</h3>
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs text-gray-600">Min: {{ minOccurrences }}</label>
+              <input type="range" 
+                     [(ngModel)]="minOccurrences"
+                     (change)="onOccurrencesChange()"
+                     min="0" 
+                     max="100" 
+                     class="w-full mt-1">
+            </div>
+            <div>
+              <label class="text-xs text-gray-600">Max: {{ maxOccurrences }}</label>
+              <input type="range" 
+                     [(ngModel)]="maxOccurrences"
+                     (change)="onOccurrencesChange()"
+                     min="0" 
+                     max="100" 
+                     class="w-full mt-1">
+            </div>
+          </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="mt-6 p-4 bg-gradient-to-br from-blue-50 to-purple-50 rounded-lg">
+          <h3 class="text-sm font-semibold text-gray-900 mb-3">Your Progress</h3>
+          <div class="space-y-2">
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-600">Total Words</span>
+              <span class="font-semibold text-gray-900">{{ totalElements }}</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-600">Current Page</span>
+              <span class="font-semibold text-gray-900">{{ currentPage + 1 }} / {{ totalPages }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="flex-1 overflow-x-hidden">
+    <!-- Header -->
+    <div class="bg-white border-b border-gray-200 sticky top-0 z-10">
+      <div class=" px-4 sm:px-6 lg:px-8 py-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <!-- Filter Toggle + Title -->
+          <div class="flex items-center gap-4">
+            <button (click)="toggleSidebar()"
+                    class="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+              </svg>
+            </button>
+            
+            <div>
+              <h1 class="text-2xl font-bold text-gray-900">My Vocabulary Bank</h1>
+              <p class="text-sm text-gray-600 mt-1">
+                {{ totalElements }} words in your collection
+              </p>
+            </div>
+          </div>
+
+          <!-- Search Bar -->
+          <div class="flex-1 max-w-md">
             <div class="relative">
-                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              <input 
+                type="text" 
+                [(ngModel)]="searchTerm"
+                (keyup.enter)="onSearch()"
+                placeholder="Search words..."
+                class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+              <svg class="absolute left-3 top-2.5 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Bulk Actions -->
+          <div class="flex gap-2">
+            <button 
+              *ngIf="selectedVocabs.size > 0"
+              (click)="bulkDelete()"
+              class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+              </svg>
+              Delete ({{ selectedVocabs.size }})
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="px-4 sm:px-6 lg:px-8 py-6">
+      <!-- Loading -->
+      <div *ngIf="isLoading" class="flex justify-center items-center py-20">
+        <div class="text-center">
+          <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+          <p class="mt-4 text-gray-600">Loading vocabulary...</p>
+        </div>
+      </div>
+
+      <!-- Error -->
+      <div *ngIf="errorMessage && !isLoading" class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"/>
+          </svg>
+          <p class="text-red-800">{{ errorMessage }}</p>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="!isLoading && vocabularies.length === 0 && !errorMessage" class="text-center py-20">
+        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+        </svg>
+        <h3 class="mt-2 text-sm font-medium text-gray-900">No vocabulary found</h3>
+        <p class="mt-1 text-sm text-gray-500">Try adjusting your search or filters</p>
+      </div>
+
+      <!-- Vocabulary Table -->
+      <div *ngIf="!isLoading && vocabularies.length > 0" class="bg-white rounded-lg shadow overflow-hidden">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-6 py-3 text-left w-12">
+                <input 
+                  type="checkbox"
+                  [checked]="isAllSelected"
+                  (change)="toggleSelectAll()"
+                  class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Word
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Meaning
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Difficulty
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Occurrences
+              </th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-24">
+                Actions
+              </th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-gray-200">
+            <ng-container *ngFor="let vocab of vocabularies">
+              <!-- Main Row -->
+              <tr class="hover:bg-gray-50 transition cursor-pointer"
+                  [class.bg-blue-50]="isSelected(vocab.vocabularyId)"
+                  (click)="toggleRowExpansion(vocab.vocabularyId)">
+                <!-- Checkbox -->
+                <td class="px-6 py-4" (click)="$event.stopPropagation()">
+                  <input 
+                    type="checkbox"
+                    [checked]="isSelected(vocab.vocabularyId)"
+                    (change)="toggleSelection(vocab.vocabularyId)"
+                    class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                </td>
+
+                <!-- Word -->
+                <td class="px-6 py-4">
+                  <div class="flex items-center gap-3">
+                    <!-- Expand/Collapse Icon -->
+                    <svg class="w-4 h-4 text-gray-400 transition-transform"
+                         [class.rotate-90]="isRowExpanded(vocab.vocabularyId)"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                     </svg>
-                </div>
-                <input type="text" id="searchInput" class="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" placeholder="Search words, meanings, examples...">
-            </div>
-        </div>
-    </div>
-
-    <div class="flex">
-        <!-- Left Filter Sidebar -->
-        <div id="filterSidebar" class="sidebar-desktop sidebar-transition w-80 bg-white border-r border-gray-200 h-screen sticky top-16 overflow-y-auto">
-            <div class="p-6">
-                <div class="flex items-center justify-between mb-6">
-                    <h3 class="text-lg font-semibold text-gray-900">Filters</h3>
-                    <button class="text-sm text-blue-600 hover:text-blue-700">Clear All</button>
-                </div>
-
-                <!-- Learning Status -->
-                <div class="filter-section">
-                    <h4 class="font-medium text-gray-900 mb-3">Learning Status</h4>
-                    <div class="space-y-2">
-                        <label class="flex items-center">
-                            <input type="checkbox" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" checked>
-                            <span class="ml-2 text-sm text-gray-700 flex items-center">
-                                <span class="status-dot status-new"></span>
-                                New <span class="ml-auto text-gray-500">(23)</span>
-                            </span>
-                        </label>
-                        <label class="flex items-center">
-                            <input type="checkbox" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" checked>
-                            <span class="ml-2 text-sm text-gray-700 flex items-center">
-                                <span class="status-dot status-learning"></span>
-                                Learning <span class="ml-auto text-gray-500">(89)</span>
-                            </span>
-                        </label>
-                        <label class="flex items-center">
-                            <input type="checkbox" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" checked>
-                            <span class="ml-2 text-sm text-gray-700 flex items-center">
-                                <span class="status-dot status-review"></span>
-                                Review <span class="ml-auto text-gray-500">(102)</span>
-                            </span>
-                        </label>
-                        <label class="flex items-center">
-                            <input type="checkbox" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" checked>
-                            <span class="ml-2 text-sm text-gray-700 flex items-center">
-                                <span class="status-dot status-mastered"></span>
-                                Mastered <span class="ml-auto text-gray-500">(33)</span>
-                            </span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Difficulty & Progress -->
-                <div class="filter-section">
-                    <h4 class="font-medium text-gray-900 mb-3">Difficulty & Progress</h4>
                     
-                    <div class="mb-4">
-                        <label class="block text-sm text-gray-700 mb-2">Difficulty Level</label>
-                        <input type="range" min="1" max="5" value="3" class="slider w-full">
-                        <div class="flex justify-between text-xs text-gray-500 mt-1">
-                            <span>Easy</span>
-                            <span>Hard</span>
-                        </div>
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="block text-sm text-gray-700 mb-2">Confidence Score</label>
-                        <input type="range" min="0" max="100" value="70" class="slider w-full">
-                        <div class="flex justify-between text-xs text-gray-500 mt-1">
-                            <span>0%</span>
-                            <span>100%</span>
-                        </div>
-                    </div>
-
-                    <label class="flex items-center">
-                        <input type="checkbox" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                        <span class="ml-2 text-sm text-gray-700">Words to review today (8)</span>
-                    </label>
-                </div>
-
-                <!-- Categories & Tags -->
-                <div class="filter-section">
-                    <h4 class="font-medium text-gray-900 mb-3">Categories & Tags</h4>
-                    
-                    <div class="mb-4">
-                        <div class="flex items-center justify-between cursor-pointer" onclick="toggleCategory('academic')">
-                            <span class="text-sm text-gray-700">📚 Academic</span>
-                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                            </svg>
-                        </div>
-                        <div id="academic-tree" class="category-tree">
-                            <div class="category-item">Science</div>
-                            <div class="category-item active">Biology</div>
-                            <div class="category-item">Chemistry</div>
-                            <div class="category-item">Literature</div>
-                        </div>
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="block text-sm text-gray-700 mb-2">Popular Tags</label>
-                        <div class="tag-cloud">
-                            <span class="tag active">medical</span>
-                            <span class="tag">business</span>
-                            <span class="tag">technology</span>
-                            <span class="tag">science</span>
-                            <span class="tag">literature</span>
-                            <span class="tag">academic</span>
-                        </div>
-                    </div>
-
                     <div>
-                        <input type="text" placeholder="Add custom tag..." class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-semibold text-gray-900">{{ vocab.word }}</span>
+                        <!-- Audio Button -->
+                        <button 
+                          *ngIf="vocab.pronunciationIpa"
+                          (click)="playAudio(vocab.word); $event.stopPropagation()"
+                          class="p-1 text-blue-600 hover:bg-blue-50 rounded transition">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                          </svg>
+                        </button>
+                      </div>
+                      <p *ngIf="vocab.pronunciationIpa" class="text-xs text-gray-500 mt-0.5">
+                        {{ vocab.pronunciationIpa }}
+                      </p>
                     </div>
-                </div>
+                  </div>
+                </td>
 
-                <!-- Source & Date -->
-                <div class="filter-section">
-                    <h4 class="font-medium text-gray-900 mb-3">Source & Date</h4>
+                <!-- Meaning -->
+                <td class="px-6 py-4">
+                  <div class="text-sm text-gray-700">
+                    {{ getPrimaryMeaning(vocab) }}
+                  </div>
+                  <p *ngIf="getMeaningsCount(vocab) > 1" class="text-xs text-gray-500 mt-1">
+                    +{{ getMeaningsCount(vocab) - 1 }} more meanings
+                  </p>
+                </td>
+
+                <!-- Difficulty -->
+                <td class="px-6 py-4">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                        [ngClass]="{
+                          'bg-green-100 text-green-800': vocab.difficultyLevel <= 2,
+                          'bg-yellow-100 text-yellow-800': vocab.difficultyLevel === 3,
+                          'bg-red-100 text-red-800': vocab.difficultyLevel >= 4
+                        }">
+                    {{ getDifficultyLabel(vocab.difficultyLevel) }}
+                  </span>
+                </td>
+
+                <!-- Occurrences -->
+                <td class="px-6 py-4">
+                  <span class="text-sm text-gray-700">{{ vocab.totalOccurrences }}</span>
+                </td>
+
+                <!-- Actions -->
+                <td class="px-6 py-4 text-right relative" (click)="$event.stopPropagation()">
+                  <button 
+                    (click)="toggleDropdown(vocab.vocabularyId, $event)"
+                    class="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/>
+                    </svg>
+                  </button>
+
+                  <!-- Dropdown Menu -->
+                  <div *ngIf="activeDropdownId === vocab.vocabularyId" 
+                       class="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-xl z-20">
+                    <button 
+                      (click)="editVocab(vocab.vocabularyId)"
+                      class="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                      </svg>
+                      <span>Edit</span>
+                    </button>
                     
-                    <div class="mb-4">
-                        <label class="block text-sm text-gray-700 mb-2">Source</label>
-                        <select class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                            <option>All Sources</option>
-                            <option>Reading Sessions</option>
-                            <option>Manual Entry</option>
-                            <option>Imported</option>
-                        </select>
-                    </div>
+                    <button 
+                      (click)="deleteVocab(vocab.vocabularyId)"
+                      class="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 border-t border-gray-100">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                      </svg>
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
 
-                    <div class="mb-4">
-                        <label class="block text-sm text-gray-700 mb-2">Date Added</label>
-                        <div class="grid grid-cols-2 gap-2">
-                            <input type="date" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                            <input type="date" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                        </div>
-                    </div>
+              <!-- Expanded Row (All Meanings) -->
+              <tr *ngIf="isRowExpanded(vocab.vocabularyId)" class="bg-gray-50">
+                <td colspan="6" class="px-6 py-4">
+                  <div class="pl-12">
+                    <h4 class="text-sm font-semibold text-gray-900 mb-3">All Meanings:</h4>
+                    <ol class="space-y-2 list-decimal list-inside">
+                      <li *ngFor="let meaning of vocab.allMeanings" class="text-sm text-gray-700">
+                        {{ meaning.replace('[EN] ', '') }}
+                      </li>
+                    </ol>
+                  </div>
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
 
-                    <label class="flex items-center">
-                        <input type="checkbox" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                        <span class="ml-2 text-sm text-gray-700">Recently reviewed (last 7 days)</span>
-                    </label>
-                </div>
-            </div>
+      <!-- Pagination -->
+      <div *ngIf="!isLoading && vocabularies.length > 0" class="bg-white px-4 py-3 mt-4 rounded-lg shadow sm:px-6">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="text-sm text-gray-700">
+            Showing 
+            <span class="font-medium">{{ currentPage * pageSize + 1 }}</span>
+            to
+            <span class="font-medium">{{ Math.min((currentPage + 1) * pageSize, totalElements) }}</span>
+            of
+            <span class="font-medium">{{ totalElements }}</span>
+            results
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button 
+              (click)="goToPage(0)"
+              [disabled]="currentPage === 0"
+              class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition">
+              First
+            </button>
+
+            <button 
+              (click)="previousPage()"
+              [disabled]="currentPage === 0"
+              class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition">
+              Prev
+            </button>
+
+            <button 
+              *ngFor="let page of getPageNumbers()"
+              (click)="goToPage(page)"
+              [class.bg-blue-600]="page === currentPage"
+              [class.text-white]="page === currentPage"
+              [class.bg-white]="page !== currentPage"
+              [class.text-gray-700]="page !== currentPage"
+              class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium hover:bg-gray-50 transition">
+              {{ page + 1 }}
+            </button>
+
+            <button 
+              (click)="nextPage()"
+              [disabled]="currentPage === totalPages - 1"
+              class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition">
+              Next
+            </button>
+
+            <button 
+              (click)="goToPage(totalPages - 1)"
+              [disabled]="currentPage === totalPages - 1"
+              class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition">
+              Last
+            </button>
+          </div>
         </div>
-
-        <!-- Main Content -->
-        <div class="main-content flex-1 ml-80 lg:ml-80">
-            <div class="p-6">
-                <!-- Table Container -->
-                <div class="table-container bg-white rounded-lg border border-gray-200 overflow-hidden">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left">
-                                    <input type="checkbox" id="selectAll" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                                </th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100">
-                                    Word
-                                    <svg class="w-4 h-4 inline ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"/>
-                                    </svg>
-                                </th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Part of Speech</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vietnamese Meaning</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100">
-                                    Status
-                                    <svg class="w-4 h-4 inline ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"/>
-                                    </svg>
-                                </th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Mastery Level</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100">
-                                    Last Reviewed
-                                    <svg class="w-4 h-4 inline ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"/>
-                                    </svg>
-                                </th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <!-- Sample rows -->
-                            <tr class="table-row" data-word-id="1">
-                                <td class="px-6 py-4">
-                                    <input type="checkbox" class="row-checkbox rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                                </td>
-                                <td class="px-6 py-4">
-                                    <div class="flex items-center gap-3">
-                                        <button class="audio-button" onclick="playAudio('phenomenon')">
-                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 14.142M9 9a3 3 0 000 6v-6z"/>
-                                            </svg>
-                                        </button>
-                                        <div>
-                                            <div class="font-medium text-gray-900">phenomenon</div>
-                                            <div class="text-sm text-gray-500">/fəˈnɒmɪnən/</div>
-                                        </div>
-                                        <button class="text-gray-400 hover:text-gray-600" onclick="toggleRowExpansion(1)">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                            </svg>
-                                        </button>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4">
-                                    <span class="pos-badge pos-noun">noun</span>
-                                </td>
-                                <td class="px-6 py-4 text-gray-900">hiện tượng</td>
-                                <td class="px-6 py-4">
-                                    <div class="flex items-center gap-2">
-                                        <div class="relative w-8 h-8">
-                                            <svg class="progress-ring w-8 h-8" viewBox="0 0 32 32">
-                                                <circle cx="16" cy="16" r="12" stroke="#e5e7eb" stroke-width="3" fill="none"/>
-                                                <circle cx="16" cy="16" r="12" stroke="#f59e0b" stroke-width="3" fill="none" 
-                                                        class="progress-circle" stroke-dasharray="22.6 75.4" stroke-linecap="round"/>
-                                            </svg>
-                                            <div class="absolute inset-0 flex items-center justify-center">
-                                                <span class="status-dot status-learning"></span>
-                                            </div>
-                                        </div>
-                                        <span class="text-sm text-gray-600">Learning</span>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4">
-                                    <div class="star-rating">
-                                        <svg class="star filled" fill="currentColor" viewBox="0 0 20 20">
-                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                                        </svg>
-                                        <svg class="star filled" fill="currentColor" viewBox="0 0 20 20">
-                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                                        </svg>
-                                        <svg class="star filled" fill="currentColor" viewBox="0 0 20 20">
-                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                                        </svg>
-                                        <svg class="star empty" fill="currentColor" viewBox="0 0 20 20">
-                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                                        </svg>
-                                        <svg class="star empty" fill="currentColor" viewBox="0 0 20 20">
-                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                                        </svg>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4 text-sm text-gray-500">2 days ago</td>
-                                <td class="px-6 py-4">
-                                    <div class="relative">
-                                        <button class="text-gray-400 hover:text-gray-600" onclick="toggleDropdown(1)">
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/>
-                                            </svg>
-                                        </button>
-                                        <div id="dropdown-1" class="dropdown-menu">
-                                            <div class="dropdown-item">Edit Word</div>
-                                            <div class="dropdown-item">Review Now</div>
-                                            <div class="dropdown-item">Add to Study List</div>
-                                            <div class="dropdown-item">Mark as Mastered</div>
-                                            <div class="dropdown-item text-red-600">Delete</div>
-                                        </div>
-                                    </div>
-                                </td>
-                            </tr>
-                            <!-- Expandable row content -->
-                            <tr id="expanded-1" class="expandable-row">
-                                <td colspan="8" class="px-6 py-4 bg-gray-50">
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div>
-                                            <h5 class="font-medium text-gray-900 mb-2">Definition</h5>
-                                            <p class="text-sm text-gray-700">A remarkable or exceptional occurrence, circumstance, or thing; an observable event.</p>
-                                        </div>
-                                        <div>
-                                            <h5 class="font-medium text-gray-900 mb-2">Example Sentence</h5>
-                                            <p class="text-sm text-gray-700 italic">"The aurora borealis is a natural phenomenon that occurs in polar regions."</p>
-                                        </div>
-                                        <div>
-                                            <h5 class="font-medium text-gray-900 mb-2">Tags</h5>
-                                            <div class="flex gap-2">
-                                                <span class="tag">science</span>
-                                                <span class="tag">academic</span>
-                                                <span class="tag">formal</span>
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <h5 class="font-medium text-gray-900 mb-2">Source</h5>
-                                            <p class="text-sm text-gray-700">Reading Session - "Climate Change Research"</p>
-                                            <p class="text-xs text-gray-500">Added on March 15, 2024</p>
-                                        </div>
-                                    </div>
-                                </td>
-                            </tr>
-
-                            <!-- Additional sample rows -->
-                            <tr class="table-row" data-word-id="2">
-                                <td class="px-6 py-4">
-                                    <input type="checkbox" class="row-checkbox rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                                </td>
-                                <td class="px-6 py-4">
-                                    <div class="flex items-center gap-3">
-                                        <button class="audio-button" onclick="playAudio('elaborate')">
-                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 14.142M9 9a3 3 0 000 6v-6z"/>
-                                            </svg>
-                                        </button>
-                                        <div>
-                                            <div class="font-medium text-gray-900">elaborate</div>
-                                            <div class="text-sm text-gray-500">/ɪˈlæbərət/</div>
-                                        </div>
-                                        <button class="text-gray-400 hover:text-gray-600" onclick="toggleRowExpansion(2)">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                            </svg>
-                                        </button>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4">
-                                    <span class="pos-badge pos-verb">verb</span>
-                                </td>
-                                <td class="px-6 py-4 text-gray-900">giải thích chi tiết</td>
-                                <td class="px-6 py-4">
-                                    <div class="flex items-center gap-2">
-                                        <div class="relative w-8 h-8">
-                                            <svg class="progress-ring w-8 h-8" viewBox="0 0 32 32">
-                                                <circle cx="16" cy="16" r="12" stroke="#e5e7eb" stroke-width="3" fill="none"/>
-                                                <circle cx="16" cy="16" r="12" stroke="#10b981" stroke-width="3" fill="none" 
-                                                        class="progress-circle" stroke-dasharray="60 75.4" stroke-linecap="round"/>
-                                            </svg>
-                                            <div class="absolute inset-0 flex items-center justify-center">
-                                                <span class="status-dot status-mastered"></span>
-                                            </div>
-                                        </div>
-                                        <span class="text-sm text-gray-600">Mastered</span>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4">
-                                    <div class="star-rating">
-                                        <svg class="star filled" fill="currentColor" viewBox="0 0 20 20">
-                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                                        </svg>
-                                        <svg class="star filled" fill="currentColor" viewBox="0 0 20 20">
-                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                                        </svg>
-                                        <svg class="star filled" fill="currentColor" viewBox="0 0 20 20">
-                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                                        </svg>
-                                        <svg class="star filled" fill="currentColor" viewBox="0 0 20 20">
-                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                                        </svg>
-                                        <svg class="star filled" fill="currentColor" viewBox="0 0 20 20">
-                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                                        </svg>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4 text-sm text-gray-500">1 week ago</td>
-                                <td class="px-6 py-4">
-                                    <div class="relative">
-                                        <button class="text-gray-400 hover:text-gray-600" onclick="toggleDropdown(2)">
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/>
-                                            </svg>
-                                        </button>
-                                        <div id="dropdown-2" class="dropdown-menu">
-                                            <div class="dropdown-item">Edit Word</div>
-                                            <div class="dropdown-item">Review Now</div>
-                                            <div class="dropdown-item">Add to Study List</div>
-                                            <div class="dropdown-item">Mark as Mastered</div>
-                                            <div class="dropdown-item text-red-600">Delete</div>
-                                        </div>
-                                    </div>
-                                </td>
-                            </tr>
-                            <tr id="expanded-2" class="expandable-row">
-                                <td colspan="8" class="px-6 py-4 bg-gray-50">
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div>
-                                            <h5 class="font-medium text-gray-900 mb-2">Definition</h5>
-                                            <p class="text-sm text-gray-700">To develop or present (a theory, policy, or system) in further detail.</p>
-                                        </div>
-                                        <div>
-                                            <h5 class="font-medium text-gray-900 mb-2">Example Sentence</h5>
-                                            <p class="text-sm text-gray-700 italic">"Could you elaborate on your proposal for the new marketing strategy?"</p>
-                                        </div>
-                                        <div>
-                                            <h5 class="font-medium text-gray-900 mb-2">Tags</h5>
-                                            <div class="flex gap-2">
-                                                <span class="tag">business</span>
-                                                <span class="tag">formal</span>
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <h5 class="font-medium text-gray-900 mb-2">Source</h5>
-                                            <p class="text-sm text-gray-700">Manual Entry</p>
-                                            <p class="text-xs text-gray-500">Added on March 8, 2024</p>
-                                        </div>
-                                    </div>
-                                </td>
-                            </tr>
-
-                            <!-- More sample rows would continue here -->
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Pagination -->
-                <div class="flex items-center justify-between mt-6">
-                    <div class="text-sm text-gray-700">
-                        Showing <span class="font-medium">1</span> to <span class="font-medium">20</span> of <span class="font-medium">247</span> results
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <button class="px-3 py-2 text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50" disabled>
-                            Previous
-                        </button>
-                        <button class="px-3 py-2 text-sm bg-blue-600 text-white rounded-lg">1</button>
-                        <button class="px-3 py-2 text-sm text-gray-700 hover:text-gray-900">2</button>
-                        <button class="px-3 py-2 text-sm text-gray-700 hover:text-gray-900">3</button>
-                        <span class="px-3 py-2 text-sm text-gray-500">...</span>
-                        <button class="px-3 py-2 text-sm text-gray-700 hover:text-gray-900">13</button>
-                        <button class="px-3 py-2 text-sm text-gray-500 hover:text-gray-700">
-                            Next
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
+      </div>
     </div>
-
-    <!-- Bulk Actions Bar -->
-    <div id="bulkActionsBar" class="bulk-actions-bar fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 shadow-lg">
-        <div class="flex items-center justify-between max-w-7xl mx-auto">
-            <div class="flex items-center gap-4">
-                <span id="selectedCount" class="text-sm font-medium text-gray-900">3 words selected</span>
-                <button class="text-sm text-gray-500 hover:text-gray-700">Clear selection</button>
-            </div>
-            <div class="flex items-center gap-3">
-                <button class="px-4 py-2 text-blue-600 border border-blue-300 rounded-lg hover:bg-blue-50">Review Selected</button>
-                <button class="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50">Export</button>
-                <button class="px-4 py-2 text-orange-600 border border-orange-300 rounded-lg hover:bg-orange-50">Change Status</button>
-                <button class="px-4 py-2 text-red-600 border border-red-300 rounded-lg hover:bg-red-50">Delete</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Floating Action Buttons -->
-    <div class="floating-actions">
-        <button class="fab fab-secondary" title="Random Quiz">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-        </button>
-        <button class="fab fab-secondary" title="Study Session">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-            </svg>
-        </button>
-        <button class="fab fab-main" title="Review All">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
-            </svg>
-        </button>
-    </div>
-
-    <script>
-        // Global state
-        let selectedRows = new Set();
-        let expandedRows = new Set();
-
-        // Initialize
-        document.addEventListener('DOMContentLoaded', function() {
-            setupEventListeners();
-            updateBulkActionsVisibility();
-        });
-
-        function setupEventListeners() {
-            // Sidebar toggle
-            document.getElementById('sidebarToggle').addEventListener('click', toggleSidebar);
-
-            // Export dropdown
-            document.getElementById('exportButton').addEventListener('click', toggleExportDropdown);
-
-            // Select all checkbox
-            document.getElementById('selectAll').addEventListener('change', handleSelectAll);
-
-            // Row checkboxes
-            document.querySelectorAll('.row-checkbox').forEach(checkbox => {
-                checkbox.addEventListener('change', handleRowSelection);
-            });
-
-            // Search input
-            document.getElementById('searchInput').addEventListener('input', handleSearch);
-
-            // Tag clicks
-            document.querySelectorAll('.tag').forEach(tag => {
-                tag.addEventListener('click', function() {
-                    this.classList.toggle('active');
-                });
-            });
-
-            // View toggle
-            document.querySelectorAll('.view-option').forEach(option => {
-                option.addEventListener('click', function() {
-                    document.querySelectorAll('.view-option').forEach(opt => opt.classList.remove('active'));
-                    this.classList.add('active');
-                });
-            });
-
-            // Close dropdowns when clicking outside
-            document.addEventListener('click', function(e) {
-                if (!e.target.closest('#exportButton')) {
-                    document.getElementById('exportDropdown').classList.remove('show');
-                }
-                
-                // Close all action dropdowns
-                document.querySelectorAll('.dropdown-menu').forEach(dropdown => {
-                    if (!e.target.closest(`#${dropdown.id.replace('dropdown-', '')}`)) {
-                        dropdown.classList.remove('show');
-                    }
-                });
-            });
-        }
-
-        function toggleSidebar() {
-            const sidebar = document.getElementById('filterSidebar');
-            const mainContent = document.querySelector('.main-content');
-            
-            sidebar.classList.toggle('sidebar-collapsed');
-            
-            if (sidebar.classList.contains('sidebar-collapsed')) {
-                mainContent.style.marginLeft = '0';
-            } else {
-                mainContent.style.marginLeft = '320px';
-            }
-        }
-
-        function toggleExportDropdown() {
-            const dropdown = document.getElementById('exportDropdown');
-            dropdown.classList.toggle('show');
-        }
-
-        function handleSelectAll(e) {
-            const isChecked = e.target.checked;
-            const checkboxes = document.querySelectorAll('.row-checkbox');
-            
-            checkboxes.forEach(checkbox => {
-                checkbox.checked = isChecked;
-                const wordId = checkbox.closest('tr').dataset.wordId;
-                
-                if (isChecked) {
-                    selectedRows.add(wordId);
-                    checkbox.closest('tr').classList.add('selected');
-                } else {
-                    selectedRows.delete(wordId);
-                    checkbox.closest('tr').classList.remove('selected');
-                }
-            });
-            
-            updateBulkActionsVisibility();
-        }
-
-        function handleRowSelection(e) {
-            const checkbox = e.target;
-            const row = checkbox.closest('tr');
-            const wordId = row.dataset.wordId;
-            
-            if (checkbox.checked) {
-                selectedRows.add(wordId);
-                row.classList.add('selected');
-            } else {
-                selectedRows.delete(wordId);
-                row.classList.remove('selected');
-            }
-            
-            // Update select all checkbox
-            const selectAllCheckbox = document.getElementById('selectAll');
-            const totalCheckboxes = document.querySelectorAll('.row-checkbox').length;
-            const checkedCheckboxes = document.querySelectorAll('.row-checkbox:checked').length;
-            
-            selectAllCheckbox.checked = checkedCheckboxes === totalCheckboxes;
-            selectAllCheckbox.indeterminate = checkedCheckboxes > 0 && checkedCheckboxes < totalCheckboxes;
-            
-            updateBulkActionsVisibility();
-        }
-
-        function updateBulkActionsVisibility() {
-            const bulkActionsBar = document.getElementById('bulkActionsBar');
-            const selectedCount = document.getElementById('selectedCount');
-            
-            if (selectedRows.size > 0) {
-                bulkActionsBar.classList.add('show');
-                selectedCount.textContent = `${selectedRows.size} word${selectedRows.size > 1 ? 's' : ''} selected`;
-            } else {
-                bulkActionsBar.classList.remove('show');
-            }
-        }
-
-        function toggleRowExpansion(wordId) {
-            const expandedRow = document.getElementById(`expanded-${wordId}`);
-            const button = document.querySelector(`[onclick="toggleRowExpansion(${wordId})"] svg`);
-            
-            if (expandedRows.has(wordId)) {
-                expandedRow.classList.remove('expanded');
-                expandedRows.delete(wordId);
-                button.style.transform = 'rotate(0deg)';
-            } else {
-                expandedRow.classList.add('expanded');
-                expandedRows.add(wordId);
-                button.style.transform = 'rotate(180deg)';
-            }
-        }
-
-        function toggleDropdown(wordId) {
-            const dropdown = document.getElementById(`dropdown-${wordId}`);
-            
-            // Close all other dropdowns
-            document.querySelectorAll('.dropdown-menu').forEach(menu => {
-                if (menu.id !== `dropdown-${wordId}`) {
-                    menu.classList.remove('show');
-                }
-            });
-            
-            dropdown.classList.toggle('show');
-        }
-
-        function playAudio(word) {
-            const button = event.target.closest('.audio-button');
-            button.classList.add('playing');
-            
-            // Simulate audio playback
-            setTimeout(() => {
-                button.classList.remove('playing');
-            }, 2000);
-            
-            console.log(`Playing audio for: ${word}`);
-        }
-
-        function handleSearch(e) {
-            const searchTerm = e.target.value.toLowerCase();
-            console.log(`Searching for: ${searchTerm}`);
-            
-            // In a real app, this would filter the table rows
-            // For demo purposes, we'll just log the search term
-        }
-
-        function toggleCategory(categoryId) {
-            const tree = document.getElementById(`${categoryId}-tree`);
-            const icon = event.target.querySelector('svg');
-            
-            if (tree.style.display === 'none' || !tree.style.display) {
-                tree.style.display = 'block';
-                icon.style.transform = 'rotate(180deg)';
-            } else {
-                tree.style.display = 'none';
-                icon.style.transform = 'rotate(0deg)';
-            }
-        }
-
-        // Simulate real-time updates
-        setInterval(() => {
-            // Update some random progress indicators
-            const progressCircles = document.querySelectorAll('.progress-circle');
-            progressCircles.forEach(circle => {
-                if (Math.random() < 0.1) { // 10% chance to update
-                    const currentDashArray = circle.getAttribute('stroke-dasharray');
-                    const [current, total] = currentDashArray.split(' ').map(Number);
-                    const newProgress = Math.min(current + Math.random() * 5, total * 0.8);
-                    circle.setAttribute('stroke-dasharray', `${newProgress} ${total}`);
-                }
-            });
-        }, 5000);
-
-        // Keyboard shortcuts
-        document.addEventListener('keydown', function(e) {
-            // Ctrl/Cmd + A to select all
-            if ((e.ctrlKey || e.metaKey) && e.key === 'a') {
-                e.preventDefault();
-                document.getElementById('selectAll').click();
-            }
-            
-            // Escape to clear selection
-            if (e.key === 'Escape') {
-                selectedRows.clear();
-                document.querySelectorAll('.row-checkbox').forEach(checkbox => {
-                    checkbox.checked = false;
-                });
-                document.querySelectorAll('.table-row').forEach(row => {
-                    row.classList.remove('selected');
-                });
-                document.getElementById('selectAll').checked = false;
-                updateBulkActionsVisibility();
-            }
-            
-            // Ctrl/Cmd + F to focus search
-            if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
-                e.preventDefault();
-                document.getElementById('searchInput').focus();
-            }
-        });
-    </script>
-<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96b3a01a950eddc8',t:'MTc1NDUzNjY5My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
-</html>
+  </div>
+</div>

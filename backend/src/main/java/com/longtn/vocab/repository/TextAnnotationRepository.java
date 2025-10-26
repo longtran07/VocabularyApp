@@ -44,15 +44,6 @@ public interface TextAnnotationRepository extends JpaRepository<TextAnnotation, 
             @Param("endPosition") int endPosition
     );
 
-    // Cách 1: Sử dụng query method naming convention (RECOMMENDED)
-    int countByReadingSessionId(@Param("sessionId")  Long sessionId);
-
-
-    // Thêm các method hữu ích khác:
-    List<TextAnnotation> findByReadingSessionIdOrderByStartPositionAsc(Long sessionId);
-
-    List<TextAnnotation> findByVocabularyId(Long vocabularyId);
-
     @Query("""
         SELECT ta FROM TextAnnotation ta 
         JOIN FETCH ta.vocabulary v 
@@ -62,7 +53,7 @@ public interface TextAnnotationRepository extends JpaRepository<TextAnnotation, 
     List<TextAnnotation> findFirstEncountersBySessionId(@Param("sessionId") Long sessionId);
 
     @Query("""
-         SELECT new com.longtn.vocab.dtos.response.SessionWordsResponseDTO.SessionWordDTO(
+         SELECT new com.longtn.vocab.dtos.response.SessionWordsResponseDTO$SessionWordDTO(
             v.id, 
             v.word, 
             wd.definitionVietnamese,
@@ -83,7 +74,7 @@ public interface TextAnnotationRepository extends JpaRepository<TextAnnotation, 
     Integer countWordsBySessionId(@Param("sessionId") Long sessionId);
 
     @Query("""
-        SELECT new com.longtn.vocab.dtos.response.FullSessionResponseDTO.AnnotationDTO(
+        SELECT new com.longtn.vocab.dtos.response.FullSessionResponseDTO$AnnotationDTO(
             ta.startPosition,
             ta.endPosition,
             ta.selectedText,

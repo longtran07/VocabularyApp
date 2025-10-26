@@ -12,7 +12,7 @@ import { HeaderComponent } from '../../shared/header/header';
       <app-header></app-header>
       
       <!-- Main Content với padding-top để tránh bị header che -->
-      <main class="pt-16">
+      <main>
         <router-outlet></router-outlet>
       </main>
     </div>

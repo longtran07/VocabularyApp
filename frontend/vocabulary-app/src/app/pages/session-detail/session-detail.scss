@@ -1,0 +1,57 @@
+/* Highlight styles */
+:host ::ng-deep .highlight {
+  padding: 2px 4px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+:host ::ng-deep .highlight:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+:host ::ng-deep .highlight-yellow {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+:host ::ng-deep .highlight-green {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+:host ::ng-deep .highlight-blue {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+:host ::ng-deep .highlight-red {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+/* Reading text font */
+.prose {
+  font-family: 'Crimson Text', Georgia, serif;
+  line-height: 1.8;
+}
+
+/* Smooth scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

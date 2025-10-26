@@ -1,12 +1,13 @@
 import { Routes } from '@angular/router';
 import { MainLayout } from './layouts/main-layout/main-layout';
 import { Home } from './pages/home/home';
-import { Vocabulary } from './pages/vocabulary/vocabulary';
 import { Practice } from './pages/practice/practice';
-import { Session } from './pages/session/session';
+import { SessionComponent } from './pages/session/session';
 import { Register } from './layouts/auth-layouts/register/register';
 import { Login } from './layouts/auth-layouts/login/login';
 import { TextReader } from './pages/text-reader/text-reader';
+import { SessionDetailComponent } from './pages/session-detail/session-detail';
+import { VocabularyComponent } from './pages/vocabulary/vocabulary';
 
 export const routes: Routes = [
   // Auth routes (không dùng layout chính)
@@ -19,10 +20,13 @@ export const routes: Routes = [
     component: MainLayout,
     children: [
       { path: '', component: Home },
-      { path: 'session', component: Session },
-      { path: 'vocabulary', component: Vocabulary },
+
+      { path: 'session', component: SessionComponent },
+      { path: 'sessions/new', component: TextReader },   
+      { path: 'sessions/:id', component: SessionDetailComponent },
+
+      { path: 'vocabulary', component: VocabularyComponent },
       { path: 'practice', component: Practice },
-      { path: 'text-reader', component: TextReader}
     ]
   },
 

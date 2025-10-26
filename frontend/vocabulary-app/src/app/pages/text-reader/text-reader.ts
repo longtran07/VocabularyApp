@@ -30,8 +30,9 @@ export class TextReader implements OnInit {
 
   sessionId: number | null = null;
 
+
   private storedSelection: Selection | null = null;
-private storedRange: Range | null = null;
+  private storedRange: Range | null = null;
 
 
   formData = {
@@ -148,37 +149,37 @@ private storedRange: Range | null = null;
     this.showAnnotationPopup = true;
   }
 
-onTextSelect(event: MouseEvent): void {
-  const selection = window.getSelection();
-  if (!selection || selection.toString().trim().length === 0) {
-    this.showAnnotationPopup = false;
-    return;
-  }
+  onTextSelect(event: MouseEvent): void {
+    const selection = window.getSelection();
+    if (!selection || selection.toString().trim().length === 0) {
+      this.showAnnotationPopup = false;
+      return;
+    }
 
-  if (!this.originalText || this.originalText.trim().length === 0) {
-    alert('Vui lòng nhập text trước khi highlight!');
-    return;
-  }
+    if (!this.originalText || this.originalText.trim().length === 0) {
+      alert('Vui lòng nhập text trước khi highlight!');
+      return;
+    }
 
-  const selectedText = selection.toString().trim();
-  if (selectedText.length === 0) {
-    return;
-  }
+    const selectedText = selection.toString().trim();
+    if (selectedText.length === 0) {
+      return;
+    }
 
-  // ✅ FIX: Store selection và range ngay lập tức
-  this.storedSelection = selection;
-  this.storedRange = selection.getRangeAt(0).cloneRange();
-  this.selectedText = selectedText;
-  
-  console.log('Selection stored:', {
-    selectedText: selectedText,
-    rangeStart: this.storedRange.startOffset,
-    rangeEnd: this.storedRange.endOffset
-  });
-  
-  this.resetFormData();
-  this.showAnnotationPopup = true;
-}
+    // ✅ FIX: Store selection và range ngay lập tức
+    this.storedSelection = selection;
+    this.storedRange = selection.getRangeAt(0).cloneRange();
+    this.selectedText = selectedText;
+
+    console.log('Selection stored:', {
+      selectedText: selectedText,
+      rangeStart: this.storedRange.startOffset,
+      rangeEnd: this.storedRange.endOffset
+    });
+
+    this.resetFormData();
+    this.showAnnotationPopup = true;
+  }
 
 
 
@@ -269,38 +270,38 @@ onTextSelect(event: MouseEvent): void {
 
 
   saveAnnotation(): void {
-  console.log('Save annotation called:', {
-    selectedText: this.selectedText,
-    originalText: this.originalText,
-    sessionId: this.sessionId
-  });
+    console.log('Save annotation called:', {
+      selectedText: this.selectedText,
+      originalText: this.originalText,
+      sessionId: this.sessionId
+    });
 
-  if (!this.selectedText) {
-    alert('Chưa chọn đoạn text nào.');
-    return;
+    if (!this.selectedText) {
+      alert('Chưa chọn đoạn text nào.');
+      return;
+    }
+
+    if (!this.formData.vietnameseMeaning.trim()) {
+      alert('Vui lòng nhập nghĩa tiếng Việt.');
+      return;
+    }
+
+    // ✅ FIX: Sync originalText trước khi kiểm tra
+    this.syncOriginalTextFromEditor();
+
+    if (!this.originalText || this.originalText.trim().length === 0) {
+      alert('Không có nội dung text để tạo annotation!');
+      return;
+    }
+
+    // ✅ Tạo session trước nếu chưa có
+    if (!this.sessionId) {
+      this.createSessionThenSaveAnnotation();
+      return;
+    }
+
+    this.performSaveAnnotation();
   }
-
-  if (!this.formData.vietnameseMeaning.trim()) {
-    alert('Vui lòng nhập nghĩa tiếng Việt.');
-    return;
-  }
-
-  // ✅ FIX: Sync originalText trước khi kiểm tra
-  this.syncOriginalTextFromEditor();
-
-  if (!this.originalText || this.originalText.trim().length === 0) {
-    alert('Không có nội dung text để tạo annotation!');
-    return;
-  }
-
-  // ✅ Tạo session trước nếu chưa có
-  if (!this.sessionId) {
-    this.createSessionThenSaveAnnotation();
-    return;
-  }
-
-  this.performSaveAnnotation();
-}
 
   createSessionThenSaveAnnotation(): void {
     const data = {
@@ -332,30 +333,30 @@ onTextSelect(event: MouseEvent): void {
 
 
   performSaveAnnotation(): void {
- this.syncOriginalTextFromEditor();
-  
-  const { startPos, endPos } = this.getSelectionOffsets();
+    this.syncOriginalTextFromEditor();
 
-  if (startPos === -1 || endPos === -1) {
-    alert('Không thể xác định vị trí text được chọn');
-    return;
-  }
+    const { startPos, endPos } = this.getSelectionOffsets();
 
-  if (startPos >= endPos) {
-    alert('Vui lòng bôi đen text trước khi lưu annotation');
-    console.error('Invalid positions:', { startPos, endPos });
-    return;
-  }
+    if (startPos === -1 || endPos === -1) {
+      alert('Không thể xác định vị trí text được chọn');
+      return;
+    }
 
-  const requestData = {
-    sessionId: this.sessionId,
-    selectedText: this.selectedText,
-    startPosition: startPos,
-    endPosition: endPos,
-    vietnameseMeaning: this.formData.vietnameseMeaning.trim(),
-    ipa: this.formData.pronunciation.trim(),
-    note: this.formData.personalNote.trim()
-  };
+    if (startPos >= endPos) {
+      alert('Vui lòng bôi đen text trước khi lưu annotation');
+      console.error('Invalid positions:', { startPos, endPos });
+      return;
+    }
+
+    const requestData = {
+      sessionId: this.sessionId,
+      selectedText: this.selectedText,
+      startPosition: startPos,
+      endPosition: endPos,
+      vietnameseMeaning: this.formData.vietnameseMeaning.trim(),
+      ipa: this.formData.pronunciation.trim(),
+      note: this.formData.personalNote.trim()
+    };
 
     // ✅ Gọi API backend
     this.service.saveAnnotation(requestData).subscribe(
@@ -379,8 +380,8 @@ onTextSelect(event: MouseEvent): void {
         console.error(error);
       }
     );
-     this.storedSelection = null;
-  this.storedRange = null;
+    this.storedSelection = null;
+    this.storedRange = null;
   }
 
 
@@ -392,11 +393,11 @@ onTextSelect(event: MouseEvent): void {
     this.resetFormData();
 
     this.storedSelection = null;
-  this.storedRange = null;
+    this.storedRange = null;
 
-  if (window.getSelection) {
-    window.getSelection()?.removeAllRanges();
-  }
+    if (window.getSelection) {
+      window.getSelection()?.removeAllRanges();
+    }
   }
 
   playSelectedAudio(): void {
@@ -420,33 +421,33 @@ onTextSelect(event: MouseEvent): void {
     );
   }
 
-loadAnnotations(): void {
-  if (!this.sessionId) return;
+  loadAnnotations(): void {
+    if (!this.sessionId) return;
 
-  this.service.getAnnotations(this.sessionId).subscribe(
-    (response: any) => {
-      // ✅ FIX: Phải map annotationId để có thể delete
-      this.newWords = response.data.map((ann: any) => ({
-        selectedText: ann.selectedText,
-        startPos: ann.startPosition,
-        endPos: ann.endPosition,
-        vietnameseMeaning: ann.vocabulary?.vietnameseMeaning || '',
-        word: ann.selectedText,
-        annotationId: ann.annotationId // ✅ ADD field này
-      }));
+    this.service.getAnnotations(this.sessionId).subscribe(
+      (response: any) => {
+        // ✅ FIX: Phải map annotationId để có thể delete
+        this.newWords = response.data.map((ann: any) => ({
+          selectedText: ann.selectedText,
+          startPos: ann.startPosition,
+          endPos: ann.endPosition,
+          vietnameseMeaning: ann.vocabulary?.vietnameseMeaning || '',
+          word: ann.selectedText,
+          annotationId: ann.annotationId // ✅ ADD field này
+        }));
 
-      this.renderedText = this.renderTextWithHighlights(this.originalText, this.newWords);
-    },
-    error => console.error('Error loading annotations:', error)
-  );
-}
-
-syncOriginalTextFromEditor(): void {
-  const textEditor = document.getElementById('textEditor');
-  if (textEditor) {
-    this.originalText = textEditor.innerText || '';
+        this.renderedText = this.renderTextWithHighlights(this.originalText, this.newWords);
+      },
+      error => console.error('Error loading annotations:', error)
+    );
   }
-}
+
+  syncOriginalTextFromEditor(): void {
+    const textEditor = document.getElementById('textEditor');
+    if (textEditor) {
+      this.originalText = textEditor.innerText || '';
+    }
+  }
 
 
 
@@ -488,30 +489,30 @@ syncOriginalTextFromEditor(): void {
   }
 
   addAnnotation(annotation: any): void {
-  const exists = this.newWords.some(
-    ann =>
-      ann.selectedText === annotation.selectedText &&
-      ann.startPos === annotation.startPos &&
-      ann.endPos === annotation.endPos
-  );
-  
-  if (!exists) {
-    this.newWords.push(annotation);
-    this.renderedText = this.renderTextWithHighlights(this.originalText, this.newWords);
-    
-    // ✅ Force DOM update với delay để tránh contenteditable conflict
-    setTimeout(() => {
-      const editor = document.getElementById('textEditor');
-      if (editor) {
-        editor.setAttribute('contenteditable', 'false');
-        // Force innerHTML update nếu cần
-        if (editor.innerHTML !== this.renderedText) {
-          editor.innerHTML = this.renderedText;
+    const exists = this.newWords.some(
+      ann =>
+        ann.selectedText === annotation.selectedText &&
+        ann.startPos === annotation.startPos &&
+        ann.endPos === annotation.endPos
+    );
+
+    if (!exists) {
+      this.newWords.push(annotation);
+      this.renderedText = this.renderTextWithHighlights(this.originalText, this.newWords);
+
+      // ✅ Force DOM update với delay để tránh contenteditable conflict
+      setTimeout(() => {
+        const editor = document.getElementById('textEditor');
+        if (editor) {
+          editor.setAttribute('contenteditable', 'false');
+          // Force innerHTML update nếu cần
+          if (editor.innerHTML !== this.renderedText) {
+            editor.innerHTML = this.renderedText;
+          }
         }
-      }
-    }, 0);
+      }, 0);
+    }
   }
-}
 
 
   removeAnnotation(annotation: any): void {
@@ -564,50 +565,51 @@ syncOriginalTextFromEditor(): void {
     });
   }
 
-getSelectionOffsets(): { startPos: number; endPos: number } {
-  // ✅ Dùng stored selection thay vì current selection
-  if (!this.storedRange) {
-    console.error('No stored selection range');
-    return { startPos: -1, endPos: -1 };
-  }
-
-  const textEditor = document.getElementById('textEditor');
-  if (!textEditor) {
-    return { startPos: -1, endPos: -1 };
-  }
-
-  try {
-    // ✅ Tính offset từ stored range
-    const preSelectionRange = document.createRange();
-    preSelectionRange.selectNodeContents(textEditor);
-    preSelectionRange.setEnd(this.storedRange.startContainer, this.storedRange.startOffset);
-
-    const startPos = preSelectionRange.toString().length;
-    const endPos = startPos + this.storedRange.toString().length;
-
-    console.log('Calculated offsets:', { 
-      startPos, 
-      endPos, 
-      selectedText: this.storedRange.toString(),
-      originalTextLength: this.originalText.length,
-      actualTextAtPosition: this.originalText.substring(startPos, endPos)
-    });
-
-    // ✅ Validate positions
-    if (startPos >= endPos) {
-      console.error('Invalid positions: startPos >= endPos', { startPos, endPos });
+  getSelectionOffsets(): { startPos: number; endPos: number } {
+    // ✅ Dùng stored selection thay vì current selection
+    if (!this.storedRange) {
+      console.error('No stored selection range');
       return { startPos: -1, endPos: -1 };
     }
 
-    return { startPos, endPos };
-  } catch (error) {
-    console.error('Error calculating selection offsets:', error);
-    return { startPos: -1, endPos: -1 };
+    const textEditor = document.getElementById('textEditor');
+    if (!textEditor) {
+      return { startPos: -1, endPos: -1 };
+    }
+
+    try {
+      // ✅ Tính offset từ stored range
+      const preSelectionRange = document.createRange();
+      preSelectionRange.selectNodeContents(textEditor);
+      preSelectionRange.setEnd(this.storedRange.startContainer, this.storedRange.startOffset);
+
+      const startPos = preSelectionRange.toString().length;
+      const endPos = startPos + this.storedRange.toString().length;
+
+      console.log('Calculated offsets:', {
+        startPos,
+        endPos,
+        selectedText: this.storedRange.toString(),
+        originalTextLength: this.originalText.length,
+        actualTextAtPosition: this.originalText.substring(startPos, endPos)
+      });
+
+      // ✅ Validate positions
+      if (startPos >= endPos) {
+        console.error('Invalid positions: startPos >= endPos', { startPos, endPos });
+        return { startPos: -1, endPos: -1 };
+      }
+
+      return { startPos, endPos };
+    } catch (error) {
+      console.error('Error calculating selection offsets:', error);
+      return { startPos: -1, endPos: -1 };
+    }
   }
-}
 
-
-
+  goBack(): void {
+    window.history.back();
+  }
 
 
 }
